@@ -31,6 +31,7 @@ import {
 
 import { timer } from '@gitroom/helpers/utils/timer';
 import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
+import { BaleProvider } from '@gitroom/nestjs-libraries/integrations/social/bale.provider';
 import { MoltbookProvider } from '@gitroom/nestjs-libraries/integrations/social/moltbook.provider';
 import {
   AuthorizationActions,
@@ -564,6 +565,21 @@ export class IntegrationsController {
   @Get('/telegram/updates')
   async getUpdates(@Query() query: { word: string; id?: number }) {
     return new TelegramProvider().getBotId(query);
+  }
+
+  @Get('/bale/links')
+  async getBaleLinks() {
+    return new BaleProvider().getBotLinks();
+  }
+
+  @Get('/bale/updates')
+  async getBaleUpdates(@Query() query: { word: string; id?: number }) {
+    return new BaleProvider().getBotId(query);
+  }
+
+  @Post('/bale/chat')
+  async connectBaleChat(@Body() body: { word: string; chat: string }) {
+    return new BaleProvider().connectChat(body?.word, body?.chat);
   }
 
   @Post('/moltbook/register')

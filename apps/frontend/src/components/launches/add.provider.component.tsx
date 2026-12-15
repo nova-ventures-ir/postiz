@@ -25,16 +25,17 @@ const resolver = classValidatorResolver(ApiKeyDto);
 export const useAddProvider = (update?: () => void, invite?: boolean) => {
   const modal = useModals();
   const fetch = useFetch();
+  const t = useT();
   return useCallback(async () => {
     const data = await (await fetch('/integrations')).json();
     modal.openModal({
-      title: 'Add Channel',
+      title: t('add_channel', 'Add Channel'),
       withCloseButton: true,
       children: (
         <AddProviderComponent invite={!!invite} update={update} {...data} />
       ),
     });
-  }, []);
+  }, [fetch, invite, modal, t, update]);
 };
 export const AddProviderButton: FC<{
   update?: () => void;
@@ -573,6 +574,17 @@ export const AddProviderComponent: FC<{
           return;
         };
         const gotoIntegration = async (externalUrl?: string) => {
+          // A panel iframe cannot show the provider's login page. Open it
+          // before the request, while this click is still a user gesture.
+          const embedded = window.self !== window.top;
+          const connectPopup =
+            embedded && !isMobile && !invite
+              ? window.open(
+                  'about:blank',
+                  'postiz-connect',
+                  'popup,width=720,height=780'
+                )
+              : null;
           // Mobile WebView: reuse the existing `externalUrl` param to
           // carry the `postiz://` deep link so the backend redirects
           // back to the iOS/Android app after OAuth completes, instead
@@ -588,12 +600,17 @@ export const AddProviderComponent: FC<{
             .join('&');
           const response = await fetch(
             `/integrations/social/${identifier}${params ? `?${params}` : ''}`
-          );
+          ).catch((error) => {
+            connectPopup?.close();
+            throw error;
+          });
           if (response.status === 402) {
+            connectPopup?.close();
             return;
           }
           const { url, err } = await response.json();
           if (err) {
+            connectPopup?.close();
             toaster.show(
               t(
                 'could_not_connect_to_platform',
@@ -605,6 +622,7 @@ export const AddProviderComponent: FC<{
           }
 
           if (invite) {
+            connectPopup?.close();
             toaster.show(
               'Invite link copied to clipboard, link will be available for 1 hour',
               'success'
@@ -631,6 +649,20 @@ export const AddProviderComponent: FC<{
             return;
           }
 
+          if (connectPopup) {
+            connectPopup.location.href = url;
+            return;
+          }
+          if (embedded && !isMobile && !invite) {
+            toaster.show(
+              t(
+                'allow_popups',
+                'Allow pop-ups to connect a channel.'
+              ),
+              'warning'
+            );
+            return;
+          }
           window.location.href = url;
         };
         if (isWeb3) {

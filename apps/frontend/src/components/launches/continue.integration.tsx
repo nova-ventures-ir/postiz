@@ -63,6 +63,18 @@ export const ContinueIntegration: FC<{
   // Helper to handle navigation - redirects if logged or returnURL exists, otherwise shows inline
   const navigateOrShow = useCallback(
     (path: string, returnURL: string | undefined, successMessage: string) => {
+      if (
+        window.name === 'postiz-connect' &&
+        window.opener &&
+        !window.opener.closed
+      ) {
+        window.opener.postMessage(
+          { source: 'postiz-embed', type: 'channel-connected' },
+          window.location.origin
+        );
+        window.close();
+        return;
+      }
       if (returnURL) {
         // If returnURL exists, always redirect to it with the path params
         const params = path.includes('?') ? path.split('?')[1] : '';
@@ -411,7 +423,11 @@ export const ContinueIntegration: FC<{
             {successState.message ||
               t(
                 'channel_connected_description',
-                `Your ${providerDisplayName} channel has been successfully connected. You can close this window now.`
+                'Your {{provider}} channel has been successfully connected. You can close this window now.',
+                {
+                  provider: providerDisplayName,
+                  interpolation: { escapeValue: false },
+                }
               )}
           </div>
         </div>
@@ -490,7 +506,11 @@ export const ContinueIntegration: FC<{
                     )
                   : t(
                       'select_the_page_or_account',
-                      `Select the ${providerDisplayName} page or account you want to connect.`
+                      'Select the {{provider}} page or account you want to connect.',
+                      {
+                        provider: providerDisplayName,
+                        interpolation: { escapeValue: false },
+                      }
                     )}
               </p>
             </div>

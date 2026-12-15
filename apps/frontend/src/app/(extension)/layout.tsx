@@ -47,6 +47,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             process.env.NEXT_PUBLIC_LINKEDIN_PIXEL_EVENTS || ''
           }
           telegramBotName={process.env.TELEGRAM_BOT_NAME!}
+          baleBotName={process.env.BALE_BOT_NAME!}
           neynarClientId={process.env.NEYNAR_CLIENT_ID!}
           appleClientId={process.env.APPLE_CLIENT_ID!}
           isSecured={!process.env.NOT_SECURED}
