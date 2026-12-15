@@ -43,7 +43,7 @@ export function applyEmbedAppearance(lang?: string, theme?: string, calendar?: s
   }
 }
 
-export function EmbedAppearance() {
+export function EmbedAppearance(): null {
   useEffect(() => {
     if (window.parent === window || !hasEmbeddedCookie()) return;
     const onMessage = (event: MessageEvent) => {

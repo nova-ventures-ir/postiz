@@ -1,9 +1,11 @@
 'use client';
 import dayjs, { ConfigType, Dayjs, PluginFunc } from 'dayjs';
+import isoWeek from 'dayjs/plugin/isoWeek';
 import utc from 'dayjs/plugin/utc';
 import relativeTime from 'dayjs/plugin/relativeTime';
 // the plugin below wraps methods of these, so they are registered first
 dayjs.extend(utc);
+dayjs.extend(isoWeek);
 dayjs.extend(relativeTime);
 
 const MINUTE = 60000;

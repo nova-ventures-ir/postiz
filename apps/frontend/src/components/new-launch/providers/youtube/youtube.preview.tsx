@@ -93,7 +93,7 @@ export const YoutubePreview: FC<{
             <div className="text-[14px] font-[500]">{integration?.name}</div>
             <div className="text-[10px] font-[400]">
               {t('subscribers_count', '{{count}} subscribers', {
-                count: '16.7M',
+                count: 16_700_000,
               })}
             </div>
           </div>

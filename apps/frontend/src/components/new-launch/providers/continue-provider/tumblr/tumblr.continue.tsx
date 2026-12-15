@@ -27,7 +27,7 @@ const TumblrBlogCard = ({ item }: { item: TumblrBlogItem }) => {
       {!!item.followers && (
         <div className="text-xs text-gray-400">
           {t('followers_count', '{{count}} followers', {
-            count: item.followers.toLocaleString(),
+            count: Number(item.followers),
           })}
         </div>
       )}

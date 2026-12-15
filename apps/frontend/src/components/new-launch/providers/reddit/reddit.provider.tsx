@@ -77,6 +77,7 @@ const RenderRedditComponent: FC<{
   return <></>;
 };
 const RedditPreview: FC = (props) => {
+  const t = useT();
   const { value: topValue, integration } = useIntegration();
   const settings = useWatch({
     name: 'subreddit',
