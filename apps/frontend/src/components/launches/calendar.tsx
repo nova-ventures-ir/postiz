@@ -29,6 +29,7 @@ import 'dayjs/locale/ko';
 import 'dayjs/locale/ar';
 import 'dayjs/locale/tr';
 import 'dayjs/locale/vi';
+import 'dayjs/locale/fa';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import clsx from 'clsx';
@@ -60,6 +61,12 @@ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import copy from 'copy-to-clipboard';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
+import {
+  calendarDayNumber,
+  calendarMonth,
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import {
   fromUtc,
   newDayjs,
@@ -529,9 +536,9 @@ export const DayView = () => {
 };
 export const WeekView = () => {
   const { startDate, endDate } = useCalendar();
+  const system = useCalendarSystem();
   const t = useT();
 
-  // Use dayjs to get localized day names
   const localizedDays = useMemo(() => {
     const currentLanguage = i18next.resolvedLanguage || 'en';
     dayjs.locale(currentLanguage);
@@ -542,12 +549,12 @@ export const WeekView = () => {
       const day = weekStart.add(i, 'day');
       days.push({
         name: day.format('dddd'),
-        day: day.format('L'),
+        day: formatCalendar(day, 'shortDate', system),
         date: day,
       });
     }
     return days;
-  }, [i18next.resolvedLanguage, startDate]);
+  }, [i18next.resolvedLanguage, startDate, system]);
 
   return (
     <div className="flex flex-col text-textColor flex-1">
@@ -565,11 +572,11 @@ export const WeekView = () => {
               <div
                 className={clsx(
                   'text-[14px] font-[600] flex items-center justify-center gap-[6px]',
-                  day.day === newDayjs().format('L') &&
+                  day.day === formatCalendar(newDayjs(), 'shortDate', system) &&
                     'text-newTableTextFocused'
                 )}
               >
-                {day.day === newDayjs().format('L') && (
+                {day.day === formatCalendar(newDayjs(), 'shortDate', system) && (
                   <div className="w-[6px] h-[6px] bg-newTableTextFocused rounded-full" />
                 )}
                 {day.day}
@@ -602,54 +609,23 @@ export const WeekView = () => {
 };
 export const MonthView = () => {
   const { startDate } = useCalendar();
+  const system = useCalendarSystem();
   const t = useT();
 
-  // Use dayjs to get localized day names
-  const localizedDays = useMemo(() => {
+  const month = useMemo(() => {
     const currentLanguage = i18next.resolvedLanguage || 'en';
     dayjs.locale(currentLanguage);
+    return calendarMonth(newDayjs(startDate), system);
+  }, [i18next.resolvedLanguage, startDate, system]);
 
-    const days = [];
-    // Starting from Monday (1) to Sunday (7)
-    for (let i = 1; i <= 7; i++) {
-      days.push({
-        name: newDayjs().day(i).format('dddd'),
-        short: newDayjs().day(i).format('ddd'),
-      });
-    }
-    return days;
-  }, [i18next.resolvedLanguage]);
-
-  const calendarDays = useMemo(() => {
-    const monthStart = newDayjs(startDate);
-    const currentMonth = monthStart.month();
-
-    const startOfMonth = monthStart.startOf('month');
-
-    // Calculate the day offset for Monday (isoWeekday() returns 1 for Monday)
-    const startDayOfWeek = startOfMonth.isoWeekday(); // 1 for Monday, 7 for Sunday
-    const daysBeforeMonth = startDayOfWeek - 1; // Days to show from the previous month
-
-    // Get the start date (Monday of the first week that includes this month)
-    const calendarStartDate = startOfMonth.subtract(daysBeforeMonth, 'day');
-
-    // Create an array to hold the calendar days (6 weeks * 7 days = 42 days max)
-    const calendarDays = [];
-    let currentDay = calendarStartDate;
-    for (let i = 0; i < 42; i++) {
-      let label = 'current-month';
-      if (currentDay.month() < currentMonth) label = 'previous-month';
-      if (currentDay.month() > currentMonth) label = 'next-month';
-      calendarDays.push({
-        day: currentDay,
-        label,
-      });
-
-      // Move to the next day
-      currentDay = currentDay.add(1, 'day');
-    }
-    return calendarDays;
-  }, [startDate]);
+  const localizedDays = useMemo(
+    () =>
+      month.weekdays.map((weekday) => ({
+        name: newDayjs().day(weekday).format('dddd'),
+        short: newDayjs().day(weekday).format('ddd'),
+      })),
+    [month.weekdays]
+  );
 
   return (
     <div className="flex flex-col text-textColor flex-1">
@@ -665,13 +641,13 @@ export const MonthView = () => {
               <div className="hidden mobile:block text-[13px]">{day.short}</div>
             </div>
           ))}
-          {calendarDays.map((date, index) => (
+          {month.cells.map((date, index) => (
             <div
               key={index}
               className="text-center items-center justify-center flex mobile:min-w-0"
             >
               <CalendarColumn
-                getDate={newDayjs(date.day).endOf('day')}
+                getDate={date.date.endOf('day')}
                 randomHour={true}
               />
             </div>
@@ -683,6 +659,7 @@ export const MonthView = () => {
 };
 export const ListView = () => {
   const t = useT();
+  const system = useCalendarSystem();
   const user = useUser();
   const { integrations, loading, listPosts, listState } = useCalendar();
   const emptyMessage =
@@ -732,7 +709,7 @@ export const ListView = () => {
         {groupedPosts.map(([dateKey, datePosts]) => (
           <Fragment key={dateKey}>
             <div className="text-center text-[14px] min-h-[21px] text-textColor font-[500] mt-[10px]">
-              {newDayjs(dateKey).format(isUSCitizen() ? 'dddd, MMMM D, YYYY' : 'dddd, D MMMM YYYY')}
+              {formatCalendar(newDayjs(dateKey), 'longDate', system)}
             </div>
             <div className="flex flex-col gap-[10px] mb-[20px] px-[10px]">
               {datePosts.map((post) => (
@@ -785,6 +762,7 @@ export const CalendarColumn: FC<{
   const t = useT();
 
   const { getDate, randomHour } = props;
+  const system = useCalendarSystem();
   const user = useUser();
   const {
     integrations,
@@ -866,7 +844,7 @@ export const CalendarColumn: FC<{
                       'This post was already published. Republishing will publish it again to'
                     )}{' '}
                     {post.integration?.name}{' '}
-                    {t('republish_at', 'at')} {getDate.format('DD/MM/YYYY HH:mm')}.
+                    {t('republish_at', 'at')} {formatCalendar(getDate, 'dateTime', system)}.
                     {(!!item.interval || !!post.intervalInDays) && (
                       <div className="mt-[10px]">
                         {t(
@@ -1039,7 +1017,7 @@ export const CalendarColumn: FC<{
                 'bg-newTableTextFocused text-black font-[600]'
             )}
           >
-            {getDate.date()}
+            {calendarDayNumber(getDate, system)}
           </div>
         </div>
       )}

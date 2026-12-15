@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import dayjs from 'dayjs';
@@ -16,24 +17,25 @@ import useSWR from 'swr';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { Post, Integration, Tags } from '@prisma/client';
 import { useSearchParams } from 'next/navigation';
-import isoWeek from 'dayjs/plugin/isoWeek';
-import weekOfYear from 'dayjs/plugin/weekOfYear';
-import { extend } from 'dayjs';
 import useCookie from 'react-use-cookie';
+import {
+  calendarRangeOf,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import {
   fromUtc,
   newDayjs,
 } from '@gitroom/frontend/components/layout/set.timezone';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { expandPostsList, expandPosts } from '@gitroom/helpers/utils/posts.list.minify';
-extend(isoWeek);
-extend(weekOfYear);
 
 export type ListStateFilter = 'all' | 'scheduled' | 'draft' | 'published';
 
+const openingWeek = calendarRangeOf('week', undefined, 'gregory');
+
 export const CalendarContext = createContext({
-  startDate: newDayjs().startOf('isoWeek').format('YYYY-MM-DD'),
-  endDate: newDayjs().endOf('isoWeek').format('YYYY-MM-DD'),
+  startDate: openingWeek.startDate,
+  endDate: openingWeek.endDate,
   customer: null as string | null,
   loading: true,
   sets: [] as { name: string; id: string; content: string[] }[],
@@ -123,34 +125,6 @@ export interface Integrations {
   };
 }
 
-// Helper function to get start and end dates based on display type
-function getDateRange(display: string, referenceDate?: string) {
-  const date = referenceDate ? newDayjs(referenceDate) : newDayjs();
-
-  switch (display) {
-    case 'day':
-      return {
-        startDate: date.format('YYYY-MM-DD'),
-        endDate: date.format('YYYY-MM-DD'),
-      };
-    case 'week':
-      return {
-        startDate: date.startOf('isoWeek').format('YYYY-MM-DD'),
-        endDate: date.endOf('isoWeek').format('YYYY-MM-DD'),
-      };
-    case 'month':
-      return {
-        startDate: date.startOf('month').format('YYYY-MM-DD'),
-        endDate: date.endOf('month').format('YYYY-MM-DD'),
-      };
-    default:
-      return {
-        startDate: date.startOf('isoWeek').format('YYYY-MM-DD'),
-        endDate: date.endOf('isoWeek').format('YYYY-MM-DD'),
-      };
-  }
-}
-
 // The current time rounded down to the unit. It checks on every minute, so it
 // also catches up within a minute after the computer wakes up from sleep.
 export const useNow = (unit: 'minute' | 'hour' = 'minute') => {
@@ -202,7 +176,7 @@ export const CalendarWeekProvider: FC<{
   const initialRange =
     initStartDate && initEndDate
       ? { startDate: initStartDate, endDate: initEndDate }
-      : getDateRange(display);
+      : calendarRangeOf(display, undefined, 'gregory');
 
   const [selectedChannels, setSelectedChannelsRaw] = useState<
     string[] | null
@@ -344,6 +318,26 @@ export const CalendarWeekProvider: FC<{
     },
     []
   );
+
+  const system = useCalendarSystem();
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  const snapped = useRef(false);
+  useEffect(() => {
+    if (!snapped.current) {
+      snapped.current = true;
+      return;
+    }
+    const current = filtersRef.current;
+    const range = calendarRangeOf(current.display, current.startDate, system);
+    if (range.startDate === current.startDate && range.endDate === current.endDate) return;
+    setFiltersWrapper({
+      startDate: range.startDate,
+      endDate: range.endDate,
+      display: current.display as 'week' | 'month' | 'day' | 'list',
+      customer: current.customer,
+    });
+  }, [system, setFiltersWrapper]);
 
   const filterByChannels = useCallback(
     (list: any[]) =>

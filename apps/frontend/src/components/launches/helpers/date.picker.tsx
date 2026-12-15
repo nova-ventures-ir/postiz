@@ -1,11 +1,21 @@
-import { FC, useCallback, useState } from 'react';
+import { FC, useCallback, useEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import clsx from 'clsx';
-import { Calendar, TimeInput } from '@mantine/dates';
+import { TimeInput } from '@mantine/dates';
 import { useClickOutside } from '@mantine/hooks';
 import { Button } from '@gitroom/react/form/button';
 import { isUSCitizen } from './isuscitizen.utils';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import {
+  calendarDayNumber,
+  calendarMonth,
+  dayjsFromCivil,
+  civilOf,
+  formatCalendar,
+  sameCalendarDay,
+  shiftCalendarDate,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import {
   newDayjs,
   toPickerDate,
@@ -61,6 +71,71 @@ const TimeField: FC<{
   );
 };
 
+const MonthGrid: FC<{
+  cursor: dayjs.Dayjs;
+  selected: dayjs.Dayjs;
+  onCursor: (next: dayjs.Dayjs) => void;
+  onPick: (day: dayjs.Dayjs) => void;
+}> = ({ cursor, selected, onCursor, onPick }) => {
+  const system = useCalendarSystem();
+  const month = calendarMonth(cursor, system);
+  const today = newDayjs();
+  return (
+    <div>
+      <div className="flex items-center gap-[8px] mb-[12px]">
+        <div className="flex-1 text-[15px] font-[600]">
+          {formatCalendar(cursor, 'pickerMonth', system)}
+        </div>
+        <div
+          onClick={() => onCursor(shiftCalendarDate('month', cursor, -1, system))}
+          className="w-[32px] h-[32px] flex justify-center items-center cursor-pointer text-textItemBlur"
+        >
+          <ChevronLeftIcon size={20} strokeWidth={1.8} className="rtl:rotate-180" />
+        </div>
+        <div
+          onClick={() => onCursor(shiftCalendarDate('month', cursor, 1, system))}
+          className="w-[32px] h-[32px] flex justify-center items-center cursor-pointer text-textItemBlur"
+        >
+          <ChevronRightIcon size={20} strokeWidth={1.8} className="rtl:rotate-180" />
+        </div>
+      </div>
+      <div className="grid grid-cols-7">
+        {month.weekdays.map((weekday) => (
+          <div
+            key={weekday}
+            className="h-[39px] pb-[4px] flex items-center justify-center text-[15px] font-[600] text-textItemBlur"
+          >
+            {newDayjs().day(weekday).format('dd')}
+          </div>
+        ))}
+        {month.cells.map((cell) => {
+          const picked = sameCalendarDay(cell.date, selected);
+          return (
+            <div key={cell.date.format('YYYY-MM-DD')} className="py-[4px] text-center">
+              <button
+                type="button"
+                onClick={() => onPick(cell.date)}
+                className={clsx(
+                  'w-full max-w-[40px] h-[40px] rounded-[8px] text-[14px] hover:bg-boxHover',
+                  picked
+                    ? 'bg-boxFocused text-textItemFocused font-[600]'
+                    : cell.outside
+                    ? 'text-newTextColor/20 font-[400]'
+                    : sameCalendarDay(cell.date, today)
+                    ? 'text-[#FC69FF] font-[600]'
+                    : 'text-textItemBlur font-[400]'
+                )}
+              >
+                {calendarDayNumber(cell.date, system)}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 // the calendar and the time, in the desktop popover or in the mobile sheet
 export const DatePickerPanel: FC<{
   date: dayjs.Dayjs;
@@ -69,7 +144,14 @@ export const DatePickerPanel: FC<{
 }> = (props) => {
   const { date, onChange, sheet } = props;
   const t = useT();
-  const [month, setMonth] = useState(toPickerDate(date));
+  const system = useCalendarSystem();
+  const [cursor, setCursor] = useState(date);
+  const selectedDay = date.format('YYYY-MM-DD');
+  useEffect(() => {
+    setCursor((current) =>
+      current.format('YYYY-MM-DD') === selectedDay ? current : date
+    );
+  }, [date, selectedDay]);
 
   // the pickers give machine-local dates, so their wall clock is read with
   // plain dayjs and then placed in the user's timezone
@@ -84,6 +166,13 @@ export const DatePickerPanel: FC<{
       );
     },
     [date]
+  );
+
+  const pickDay = useCallback(
+    (day: dayjs.Dayjs) => {
+      onChange(dayjsFromCivil(civilOf(day), date.format('HH:mm:ss')));
+    },
+    [date, onChange]
   );
 
   const changeTime = useCallback(
@@ -109,66 +198,15 @@ export const DatePickerPanel: FC<{
             {t('date', 'Date')}
           </div>
           <div className="flex-1 h-[52px] px-[16px] flex items-center rounded-[10px] border border-newColColor bg-newBgColorInner text-[14px]">
-            {date.format('ddd, D MMMM')}
+            {formatCalendar(date, 'pickerDay', system)}
           </div>
         </div>
         <div className="bg-newSettings rounded-[12px] px-[16px] py-[12px] mb-[24px]">
-          <div className="flex items-center gap-[8px] mb-[12px]">
-            <div className="flex-1 text-[15px] font-[600]">
-              {dayjs(month).format('MMMM, YYYY')}
-            </div>
-            <div
-              onClick={() =>
-                setMonth(dayjs(month).subtract(1, 'month').toDate())
-              }
-              className="w-[32px] h-[32px] flex justify-center items-center cursor-pointer text-textItemBlur"
-            >
-              <ChevronLeftIcon
-                size={20}
-                strokeWidth={1.8}
-                className="rtl:rotate-180"
-              />
-            </div>
-            <div
-              onClick={() => setMonth(dayjs(month).add(1, 'month').toDate())}
-              className="w-[32px] h-[32px] flex justify-center items-center cursor-pointer text-textItemBlur"
-            >
-              <ChevronRightIcon
-                size={20}
-                strokeWidth={1.8}
-                className="rtl:rotate-180"
-              />
-            </div>
-          </div>
-          <Calendar
-            fullWidth={true}
-            locale={dayjs.locale()}
-            month={month}
-            onMonthChange={setMonth}
-            onChange={(day) => {
-              setMonth(day);
-              changeDate('date')(day);
-            }}
-            value={toPickerDate(date)}
-            dayClassName={(day, modifiers) =>
-              clsx(
-                '!w-full !max-w-[40px] !h-[40px] !leading-[40px] !rounded-[8px] !text-[14px]',
-                modifiers.selected
-                  ? '!bg-boxFocused !text-textItemFocused !font-[600] !outline-none'
-                  : modifiers.outside
-                  ? '!text-newTextColor/20 !font-[400]'
-                  : dayjs(day).isSame(toPickerDate(newDayjs()), 'day')
-                  ? '!text-[#FC69FF] !font-[600]'
-                  : '!text-textItemBlur !font-[400]'
-              )
-            }
-            classNames={{
-              calendarHeader: '!hidden',
-              cell: '!py-[4px] !border-t-0 text-center',
-              day: 'hover:bg-boxHover',
-              weekday: '!text-[15px] !font-[600] !text-textItemBlur',
-              weekdayCell: '!pb-[4px] !h-[39px]',
-            }}
+          <MonthGrid
+            cursor={cursor}
+            selected={date}
+            onCursor={setCursor}
+            onPick={pickDay}
           />
         </div>
         <div className="flex items-center gap-[16px]">
@@ -235,26 +273,11 @@ export const DatePickerPanel: FC<{
 
   return (
     <>
-      <Calendar
-        onChange={changeDate('date')}
-        value={toPickerDate(date)}
-        dayClassName={(date, modifiers) => {
-          if (modifiers.weekend) {
-            return '!text-customColor28';
-          }
-          if (modifiers.outside) {
-            return '!text-gray';
-          }
-          if (modifiers.selected) {
-            return '!text-white !bg-seventh !outline-none';
-          }
-          return '!text-textColor';
-        }}
-        classNames={{
-          day: 'hover:bg-seventh',
-          calendarHeaderControl: 'text-textColor hover:bg-third',
-          calendarHeaderLevel: 'text-textColor hover:bg-third', // cell: 'child:!text-textColor'
-        }}
+      <MonthGrid
+        cursor={cursor}
+        selected={date}
+        onCursor={setCursor}
+        onPick={pickDay}
       />
       <TimeInput
         onChange={changeDate('time')}
@@ -278,6 +301,7 @@ export const DatePicker: FC<{
   onOpen?: () => void;
 }> = (props) => {
   const { date, onChange, onOpen } = props;
+  const system = useCalendarSystem();
   const [open, setOpen] = useState(false);
   const t = useT();
 
@@ -297,10 +321,10 @@ export const DatePicker: FC<{
         <CalendarIcon />
       </div>
       <div className="cursor-pointer mobile:hidden">
-        {date.format(isUSCitizen() ? 'MM/DD/YYYY hh:mm A' : 'DD/MM/YYYY HH:mm')}
+        {formatCalendar(date, 'dateTime', system)}
       </div>
       <div className="cursor-pointer hidden mobile:block truncate">
-        {date.format(isUSCitizen() ? 'MMM D, h:mm A' : 'D MMM, HH:mm')}
+        {formatCalendar(date, 'shortDateTime', system)}
       </div>
       {open && (
         <div

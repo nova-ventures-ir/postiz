@@ -2,71 +2,40 @@
 
 import { useCalendar, ListStateFilter } from '@gitroom/frontend/components/launches/calendar.context';
 import clsx from 'clsx';
-import dayjs from 'dayjs';
 import { useCallback, useState } from 'react';
 import { SelectCustomer } from '@gitroom/frontend/components/launches/select.customer';
 import { SelectChannels } from '@gitroom/frontend/components/launches/select.channels';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import i18next from 'i18next';
+import {
+  calendarRangeOf,
+  formatCalendar,
+  shiftCalendarDate,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import { BottomSheet } from '@gitroom/frontend/components/ui/bottom.sheet.component';
 import { FilterIcon, SearchIcon } from '@gitroom/frontend/components/ui/icons';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { SearchPostsModal } from '@gitroom/frontend/components/launches/search.posts.modal';
 
-// Helper function to get start and end dates based on display type
-function getDateRange(
-  display: 'day' | 'week' | 'month' | 'list',
-  referenceDate?: string
-) {
-  const date = referenceDate ? newDayjs(referenceDate) : newDayjs();
-
-  switch (display) {
-    case 'day':
-      return {
-        startDate: date.format('YYYY-MM-DD'),
-        endDate: date.format('YYYY-MM-DD'),
-      };
-    case 'week':
-      return {
-        startDate: date.startOf('isoWeek').format('YYYY-MM-DD'),
-        endDate: date.endOf('isoWeek').format('YYYY-MM-DD'),
-      };
-    case 'month':
-      return {
-        startDate: date.startOf('month').format('YYYY-MM-DD'),
-        endDate: date.endOf('month').format('YYYY-MM-DD'),
-      };
-    case 'list':
-      return {
-        startDate: date.format('YYYY-MM-DD'),
-        endDate: date.format('YYYY-MM-DD'),
-      };
-  }
-}
-
 export const Filters = () => {
   const calendar = useCalendar();
+  const system = useCalendarSystem();
   const t = useT();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const modal = useModals();
 
-  // Set dayjs locale based on current language
-  const currentLanguage = i18next.resolvedLanguage || 'en';
-  dayjs.locale();
-
-  // Calculate display date range text, short is the phone version
   const getDisplayText = (short?: boolean) => {
     const startDate = newDayjs(calendar.startDate);
     const endDate = newDayjs(calendar.endDate);
 
     switch (calendar.display) {
       case 'day':
-        return startDate.format(short ? 'ddd (L)' : 'dddd (L)');
+        return formatCalendar(startDate, short ? 'weekdayDateShort' : 'weekdayDate', system);
       case 'week':
-        return `${startDate.format('L')} - ${endDate.format('L')}`;
+        return `${formatCalendar(startDate, 'shortDate', system)} - ${formatCalendar(endDate, 'shortDate', system)}`;
       case 'month':
-        return startDate.format('MMMM YYYY');
+        return formatCalendar(startDate, 'monthYear', system);
       default:
         return '';
     }
@@ -74,7 +43,7 @@ export const Filters = () => {
 
   const setToday = useCallback(() => {
     const today = newDayjs();
-    const currentRange = getDateRange(
+    const currentRange = calendarRangeOf(
       calendar.display as 'day' | 'week' | 'month'
     );
 
@@ -97,13 +66,13 @@ export const Filters = () => {
   const setDay = useCallback(() => {
     // If already in day view and showing today, don't change
     if (calendar.display === 'day') {
-      const todayRange = getDateRange('day');
+      const todayRange = calendarRangeOf('day');
       if (calendar.startDate === todayRange.startDate) {
         return;
       }
     }
 
-    const range = getDateRange('day');
+    const range = calendarRangeOf('day');
     calendar.setFilters({
       startDate: range.startDate,
       endDate: range.endDate,
@@ -115,13 +84,13 @@ export const Filters = () => {
   const setWeek = useCallback(() => {
     // If already in week view and showing current week, don't change
     if (calendar.display === 'week') {
-      const currentWeekRange = getDateRange('week');
+      const currentWeekRange = calendarRangeOf('week');
       if (calendar.startDate === currentWeekRange.startDate) {
         return;
       }
     }
 
-    const range = getDateRange('week');
+    const range = calendarRangeOf('week');
     calendar.setFilters({
       startDate: range.startDate,
       endDate: range.endDate,
@@ -133,13 +102,13 @@ export const Filters = () => {
   const setMonth = useCallback(() => {
     // If already in month view and showing current month, don't change
     if (calendar.display === 'month') {
-      const currentMonthRange = getDateRange('month');
+      const currentMonthRange = calendarRangeOf('month');
       if (calendar.startDate === currentMonthRange.startDate) {
         return;
       }
     }
 
-    const range = getDateRange('month');
+    const range = calendarRangeOf('month');
     calendar.setFilters({
       startDate: range.startDate,
       endDate: range.endDate,
@@ -153,7 +122,7 @@ export const Filters = () => {
       return;
     }
 
-    const range = getDateRange('list');
+    const range = calendarRangeOf('list');
     calendar.setFilters({
       startDate: range.startDate,
       endDate: range.endDate,
@@ -167,7 +136,7 @@ export const Filters = () => {
       return;
     }
 
-    const range = getDateRange('week');
+    const range = calendarRangeOf('week');
     calendar.setFilters({
       startDate: range.startDate,
       endDate: range.endDate,
@@ -193,63 +162,37 @@ export const Filters = () => {
 
   const next = useCallback(() => {
     const currentStart = newDayjs(calendar.startDate);
-    let nextStart: dayjs.Dayjs;
-
-    switch (calendar.display) {
-      case 'day':
-        nextStart = currentStart.add(1, 'day');
-        break;
-      case 'week':
-        nextStart = currentStart.add(1, 'week');
-        break;
-      case 'month':
-        nextStart = currentStart.add(1, 'month');
-        break;
-      default:
-        nextStart = currentStart.add(1, 'week');
-    }
-
-    const range = getDateRange(
-      calendar.display as 'day' | 'week' | 'month',
-      nextStart.format('YYYY-MM-DD')
+    const nextStart = shiftCalendarDate(
+      calendar.display,
+      currentStart,
+      1,
+      system
     );
+    const range = calendarRangeOf(calendar.display, nextStart, system);
     calendar.setFilters({
       startDate: range.startDate,
       endDate: range.endDate,
       display: calendar.display as 'day' | 'week' | 'month',
       customer: calendar.customer,
     });
-  }, [calendar]);
+  }, [calendar, system]);
 
   const previous = useCallback(() => {
     const currentStart = newDayjs(calendar.startDate);
-    let prevStart: dayjs.Dayjs;
-
-    switch (calendar.display) {
-      case 'day':
-        prevStart = currentStart.subtract(1, 'day');
-        break;
-      case 'week':
-        prevStart = currentStart.subtract(1, 'week');
-        break;
-      case 'month':
-        prevStart = currentStart.subtract(1, 'month');
-        break;
-      default:
-        prevStart = currentStart.subtract(1, 'week');
-    }
-
-    const range = getDateRange(
-      calendar.display as 'day' | 'week' | 'month',
-      prevStart.format('YYYY-MM-DD')
+    const prevStart = shiftCalendarDate(
+      calendar.display,
+      currentStart,
+      -1,
+      system
     );
+    const range = calendarRangeOf(calendar.display, prevStart, system);
     calendar.setFilters({
       startDate: range.startDate,
       endDate: range.endDate,
       display: calendar.display as 'day' | 'week' | 'month',
       customer: calendar.customer,
     });
-  }, [calendar]);
+  }, [calendar, system]);
 
   const setCurrent = useCallback(
     (type: 'day' | 'week' | 'month') => () => {
