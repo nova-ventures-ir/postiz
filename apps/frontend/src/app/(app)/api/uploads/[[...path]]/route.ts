@@ -1,3 +1,4 @@
+import { uploadDirectory } from '@gitroom/helpers/upload/upload.directory';
 import { NextRequest, NextResponse } from 'next/server';
 import { createReadStream, statSync } from 'fs';
 import { resolve, sep } from 'path';
@@ -29,7 +30,7 @@ export const GET = async (
   }
 ) => {
   const { path } = await context.params;
-  const base = resolve(process.env.UPLOAD_DIRECTORY!);
+  const base = resolve(uploadDirectory());
   const filePath = resolve(base, (path ?? []).join('/'));
   // Confine reads to UPLOAD_DIRECTORY. resolve() collapses any `..` segments
   // (including URL-decoded ones), so this blocks every path-traversal variant.

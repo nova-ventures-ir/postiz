@@ -1,3 +1,4 @@
+import { uploadDirectory } from '@gitroom/helpers/upload/upload.directory';
 import { CloudflareStorage } from './cloudflare.storage';
 import { IUploadProvider } from './upload.interface';
 import { LocalStorage } from './local.storage';
@@ -17,7 +18,7 @@ export class UploadFactory {
 
     switch (storageProvider) {
       case 'local':
-        return new LocalStorage(process.env.UPLOAD_DIRECTORY!);
+        return new LocalStorage(uploadDirectory());
       case 'cloudflare':
         return new CloudflareStorage(
           process.env.CLOUDFLARE_ACCOUNT_ID!,

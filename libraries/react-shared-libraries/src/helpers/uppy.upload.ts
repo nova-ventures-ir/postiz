@@ -104,6 +104,35 @@ export class WaitForMediaProcessing extends BasePlugin<any, any, any> {
     this.uppy.emit('postprocess-complete', this.uppy.getFile(id));
   };
 }
+// NOT_SECURED keeps the session in a script-readable cookie and sends it as
+// headers. withCredentials needs Access-Control-Allow-Credentials, which that
+// mode does not send, so the browser drops the upload response.
+function cookieValue(name: string) {
+  if (typeof document === 'undefined') {
+    return '';
+  }
+  const prefix = `${name}=`;
+  const match = document.cookie
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return match ? match.slice(prefix.length) : '';
+}
+
+function localUploadHeaders() {
+  const auth = cookieValue('auth');
+  if (!auth) {
+    return {};
+  }
+  const showorg = cookieValue('showorg');
+  const impersonate = cookieValue('impersonate');
+  return {
+    auth,
+    ...(showorg ? { showorg } : {}),
+    ...(impersonate ? { impersonate } : {}),
+  };
+}
+
 const fetchUploadApiEndpoint = async (
   fetch: any,
   endpoint: string,
@@ -189,7 +218,8 @@ export const getUppyUploadPlugin = (
         plugin: XHRUpload,
         options: {
           endpoint: `${backendUrl}/media/upload-server`,
-          withCredentials: true,
+          withCredentials: !cookieValue('auth'),
+          headers: () => localUploadHeaders(),
         },
       };
 

@@ -1,3 +1,4 @@
+import { storedUploadPath } from '@gitroom/helpers/upload/upload.directory';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { Integration } from '@prisma/client';
 import {
@@ -14,7 +15,6 @@ import {
 } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import sharp from 'sharp';
 import { createReadStream, readFileSync, statSync } from 'fs';
-import { resolve, sep } from 'path';
 import { Readable } from 'stream';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
 
@@ -413,15 +413,12 @@ export abstract class SocialAbstract {
   }
 
   // Media that isn't a remote url is read from the worker's disk. The stored
-  // path is user-influenced, so only a file inside UPLOAD_DIRECTORY is ever
-  // opened: resolve() collapses any `..` segments before the comparison, the
-  // same check the frontend /api/uploads route makes.
+  // path is user-influenced, so only a file inside the upload directory is
+  // ever opened. A public /uploads path is mapped onto that directory, and
+  // any `..` segment that would leave it is rejected.
   protected localMediaPath(path: string, identifier = '') {
-    const base = process.env.UPLOAD_DIRECTORY
-      ? resolve(process.env.UPLOAD_DIRECTORY)
-      : '';
-    const filePath = resolve(path);
-    if (!base || !filePath.startsWith(base + sep)) {
+    const filePath = storedUploadPath(path);
+    if (!filePath) {
       throw new BadBody(
         identifier,
         JSON.stringify({ path }),
