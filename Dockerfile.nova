@@ -15,9 +15,14 @@ ARG NEXT_PUBLIC_VERSION
 ENV STORAGE_PROVIDER=local NEXT_PUBLIC_VERSION=$NEXT_PUBLIC_VERSION NEXT_PUBLIC_BACKEND_URL=https://postiz.novaventures.ir/api NEXT_PUBLIC_UPLOAD_DIRECTORY=/uploads
 RUN NODE_OPTIONS="--max-old-space-size=4608" pnpm run build \
     && rm -rf apps/frontend/.next/cache node_modules/.cache
+# The workspace generator uses pnpm dlx. Install the locked CLI's own engines
+# in the application tree as well so an unprivileged pod can migrate offline.
+RUN node node_modules/@prisma/engines/scripts/postinstall.js \
+    && test -x node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x
 FROM base
 COPY --from=build /app /app
 RUN mkdir -p /app/apps/frontend/.next/cache /uploads && chown node:node /app/apps/frontend/.next/cache /uploads
 USER node
+RUN --network=none node_modules/.bin/prisma --version
 ENTRYPOINT ["/usr/bin/tini","--"]
 CMD ["node","apps/backend/dist/apps/backend/src/main.js"]
