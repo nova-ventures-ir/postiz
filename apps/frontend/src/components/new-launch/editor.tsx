@@ -1038,10 +1038,12 @@ export const Editor: FC<{
                         <SignatureBox editor={editorRef?.current?.editor} />
                         {editorType !== 'none' && (
                           <>
-                            <UText
-                              editor={editorRef?.current?.editor}
-                              currentValue={props.value!}
-                            />
+                            {identifier !== 'bale' && (
+                              <UText
+                                editor={editorRef?.current?.editor}
+                                currentValue={props.value!}
+                              />
+                            )}
                             <BoldText
                               editor={editorRef?.current?.editor}
                               currentValue={props.value!}

@@ -75,6 +75,20 @@ export const AgentChat: FC = () => {
             className="w-full h-full"
             labels={{
               title: t('your_assistant', 'Your Assistant'),
+              placeholder: t('type_a_message', 'Type a message...'),
+              error: t(
+                'agent_error',
+                '❌ An error occurred. Please try again.'
+              ),
+              stopGenerating: t('stop_generating', 'Stop generating'),
+              regenerateResponse: t(
+                'regenerate_response',
+                'Regenerate response'
+              ),
+              copyToClipboard: t('copy_to_clipboard', 'Copy to clipboard'),
+              thumbsUp: t('thumbs_up', 'Thumbs up'),
+              thumbsDown: t('thumbs_down', 'Thumbs down'),
+              copied: t('copied', 'Copied!'),
               initial: t('agent_welcome_message', `Hello, I am your Postiz agent 🙌🏻.
               
 I can schedule a post or multiple posts to multiple channels and generate pictures and videos.
@@ -156,6 +170,7 @@ const LoadMessages: FC<{ id: string }> = ({ id }) => {
 };
 
 const Message: FC<UserMessageProps> = (props) => {
+  const t = useT();
   const convertContentToImagesAndVideo = useMemo(() => {
     const content = props.message?.content || '';
     const text =
@@ -172,7 +187,7 @@ const Message: FC<UserMessageProps> = (props) => {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;')
       .replace(/Video: (http.*mp4\n)/g, (match, p1) => {
-        return `<video controls class="h-[150px] w-[150px] rounded-[8px] mb-[10px]"><source src="${p1.trim()}" type="video/mp4">Your browser does not support the video tag.</video>`;
+        return `<video controls class="h-[150px] w-[150px] rounded-[8px] mb-[10px]"><source src="${p1.trim()}" type="video/mp4">${t('video_tag_unsupported', 'Your browser does not support the video tag.')}</video>`;
       })
       .replace(/Image: (http.*\n)/g, (match, p1) => {
         return `<img src="${p1.trim()}" class="h-[150px] w-[150px] max-w-full border border-newBgColorInner" />`;
@@ -186,7 +201,7 @@ const Message: FC<UserMessageProps> = (props) => {
           return ``;
         }
       );
-  }, [props.message?.content]);
+  }, [props.message?.content, t]);
   return (
     <div
       className="copilotKitMessage copilotKitUserMessage min-w-[300px]"

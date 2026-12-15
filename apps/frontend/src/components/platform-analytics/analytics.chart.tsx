@@ -2,7 +2,11 @@
 
 import { FC, useEffect, useMemo, useRef } from 'react';
 import DrawChart from 'chart.js/auto';
-import dayjs from 'dayjs';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
+import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import useCookie from 'react-use-cookie';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
@@ -17,6 +21,7 @@ export const AnalyticsChart: FC<{
   className?: string;
 }> = ({ metric, className }) => {
   const t = useT();
+  const system = useCalendarSystem();
   const [mode] = useCookie('mode', 'dark');
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -118,7 +123,8 @@ export const AnalyticsChart: FC<{
               maxTicksLimit: 7,
               maxRotation: 0,
               callback(value) {
-                return dayjs(points[Number(value)]?.date).format('MMM D');
+                const point = points[Number(value)];
+                return point ? formatCalendar(newDayjs(point.date), 'monthDay', system) : '';
               },
             },
           },
@@ -148,9 +154,8 @@ export const AnalyticsChart: FC<{
             displayColors: false,
             callbacks: {
               title(items) {
-                return dayjs(points[items[0]?.dataIndex]?.date).format(
-                  'ddd, MMM D, YYYY'
-                );
+                const point = points[items[0]?.dataIndex];
+                return point ? formatCalendar(newDayjs(point.date), 'chartDay', system) : '';
               },
               label(item) {
                 return `${item.dataset.label}: ${formatMetric(
@@ -166,7 +171,7 @@ export const AnalyticsChart: FC<{
     });
 
     return () => chart.destroy();
-  }, [points, average, metric, mode]);
+  }, [points, average, metric, mode, system]);
 
   return (
     <div className="flex flex-col gap-[12px]">
@@ -176,7 +181,7 @@ export const AnalyticsChart: FC<{
           <div className="text-textItemBlur">
             {t('analytics_peak', 'Peak {{value}} on {{date}}', {
               value: formatMetric(peak.value, metric),
-              date: dayjs(peak.date).format('MMM D'),
+              date: formatCalendar(newDayjs(peak.date), 'monthDay', system),
             })}
           </div>
         )}

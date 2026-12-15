@@ -6,12 +6,16 @@ import {
   ForksList,
   StarsList,
 } from '@gitroom/frontend/components/analytics/stars.and.forks.interface';
-import dayjs from 'dayjs';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 export const Chart: FC<{
   list: StarsList[] | ForksList[];
 }> = (props) => {
   const { list } = props;
+  const system = useCalendarSystem();
   const ref = useRef<any>(null);
   const chart = useRef<null | DrawChart>(null);
   useEffect(() => {
@@ -49,7 +53,11 @@ export const Chart: FC<{
         },
       },
       data: {
-        labels: list.map((row) => newDayjs(row.date).format('DD/MM/YYYY')),
+        labels: list.map((row) =>
+          system === 'jalali'
+            ? formatCalendar(newDayjs(row.date), 'numericDate', system)
+            : newDayjs(row.date).format('DD/MM/YYYY')
+        ),
         datasets: [
           {
             borderColor: '#fff',
@@ -66,6 +74,6 @@ export const Chart: FC<{
     return () => {
       chart?.current?.destroy();
     };
-  }, []);
+  }, [list, system]);
   return <canvas className="w-full h-full" ref={ref} />;
 };

@@ -13,6 +13,10 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import {
   PreviewComment,
@@ -307,6 +311,7 @@ const CommentComposer: FC<{
 
 const CommentBody: FC<{ comment: PreviewComment }> = ({ comment }) => {
   const t = useT();
+  const system = useCalendarSystem();
   return (
     <div className="flex flex-col gap-[4px]">
       <div className="text-[14px] whitespace-pre-wrap break-words">
@@ -314,7 +319,7 @@ const CommentBody: FC<{ comment: PreviewComment }> = ({ comment }) => {
       </div>
       <div className="text-[12px] text-textItemBlur">
         {comment.name || t('reviewer', 'Reviewer')} ·{' '}
-        {newDayjs(comment.createdAt).format('MMM D, YYYY HH:mm')}
+        {formatCalendar(newDayjs(comment.createdAt), 'comment', system)}
       </div>
     </div>
   );

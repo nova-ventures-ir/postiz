@@ -1,6 +1,42 @@
 'use client';
 
 import { withContinueProvider } from '../with-continue-provider';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
+
+const TumblrBlogCard = ({ item }: { item: TumblrBlogItem }) => {
+  const t = useT();
+  return (
+    <>
+      <div className="flex justify-center">
+        {item.picture?.data?.url ? (
+          <img
+            className="w-[80px] h-[80px] object-cover rounded-full"
+            src={item.picture.data.url}
+            alt={item.name}
+          />
+        ) : (
+          <div className="w-[80px] h-[80px] bg-input rounded-full flex items-center justify-center text-[32px] font-semibold">
+            t
+          </div>
+        )}
+      </div>
+      <div className="text-sm font-medium">{item.name}</div>
+      {item.username && (
+        <div className="text-xs text-gray-500 break-all">{item.username}</div>
+      )}
+      {!!item.followers && (
+        <div className="text-xs text-gray-400">
+          {t('followers_count', '{{count}} followers', {
+            count: item.followers.toLocaleString(),
+          })}
+        </div>
+      )}
+      {item.primary && (
+        <div className="text-xs text-gray-400">{t('primary', 'Primary')}</div>
+      )}
+    </>
+  );
+};
 
 interface TumblrBlogItem {
   id: string;
@@ -45,31 +81,5 @@ export const TumblrContinue = withContinueProvider<
   getSelectionValue: (item) => ({ id: item.id }),
   transformSaveData: (selection) => selection,
   isSelected: (item, selection) => selection?.id === item.id,
-  renderItem: (item) => (
-    <>
-      <div className="flex justify-center">
-        {item.picture?.data?.url ? (
-          <img
-            className="w-[80px] h-[80px] object-cover rounded-full"
-            src={item.picture.data.url}
-            alt={item.name}
-          />
-        ) : (
-          <div className="w-[80px] h-[80px] bg-input rounded-full flex items-center justify-center text-[32px] font-semibold">
-            t
-          </div>
-        )}
-      </div>
-      <div className="text-sm font-medium">{item.name}</div>
-      {item.username && (
-        <div className="text-xs text-gray-500 break-all">{item.username}</div>
-      )}
-      {!!item.followers && (
-        <div className="text-xs text-gray-400">
-          {item.followers.toLocaleString()} followers
-        </div>
-      )}
-      {item.primary && <div className="text-xs text-gray-400">Primary</div>}
-    </>
-  ),
+  renderItem: (item) => <TumblrBlogCard item={item} />,
 });

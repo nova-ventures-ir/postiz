@@ -7,6 +7,7 @@ import { escape } from 'lodash';
 import { FACEBOOK_PRESET_MAX_CHARS } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/facebook.dto';
 import { getPresetBackground } from '@gitroom/frontend/components/new-launch/providers/facebook/facebook.background';
 import { FC } from 'react';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
 
@@ -67,6 +68,7 @@ export const FacebookPreview: FC<{
   maximumCharacters?: number;
 }> = (props) => {
   const { value: topValue, integration } = useIntegration();
+  const t = useT();
   const current = useLaunchStore((state) => state.current);
   const mediaDir = useMediaDirectory();
 
@@ -191,10 +193,12 @@ export const FacebookPreview: FC<{
       <div className="flex text-textLinkedin text-[12px] font-[400] items-center">
         <div className="flex flex-1 gap-[10px] items-center">
           <Icons />
-          <div className="">You & 12 other</div>
+          <div className="">
+            {t('you_and_others', 'You & {{count}} other', { count: 12 })}
+          </div>
         </div>
         <div className="gap-[9px] items-center flex">
-          <div>20 Comments</div>
+          <div>{t('comments_count', '{{count}} Comments', { count: 20 })}</div>
         </div>
       </div>
       <div className="pt-[8px] flex text-[14px] font-[700] px-[32px] justify-between border-t border-borderLinkedin text-textLinkedin">
@@ -211,7 +215,7 @@ export const FacebookPreview: FC<{
               fill="currentColor"
             />
           </svg>
-          <div>Like</div>
+          <div>{t('like', 'Like')}</div>
         </div>
         <div className="flex gap-[4px] items-center">
           <svg
@@ -245,7 +249,7 @@ export const FacebookPreview: FC<{
               />
             </g>
           </svg>
-          <div>Comments</div>
+          <div>{t('comments', 'Comments')}</div>
         </div>
         <div className="flex gap-[4px] items-center">
           <svg
@@ -260,13 +264,15 @@ export const FacebookPreview: FC<{
               fill="currentColor"
             />
           </svg>
-          <div>Share</div>
+          <div>{t('share', 'Share')}</div>
         </div>
       </div>
       {renderContent.length > 1 && (
         <>
           <div className="flex items-center">
-            <div className="text-[14px] font-[700]">Most relevant</div>
+            <div className="text-[14px] font-[700]">
+              {t('most_relevant', 'Most relevant')}
+            </div>
             <div>
               <svg
                 width="20"
@@ -328,9 +334,11 @@ export const FacebookPreview: FC<{
                   </div>
                   <div className="flex font-[400] text-[12px] text-textLinkedin items-center">
                     <div className="flex gap-[16px] flex-1">
-                      <div className="font-[700]">9h</div>
-                      <div className="font-[700]">Like</div>
-                      <div className="font-[700]">Reply</div>
+                      <div className="font-[700]">
+                        {t('hours_short', '{{count}}h', { count: 9 })}
+                      </div>
+                      <div className="font-[700]">{t('like', 'Like')}</div>
+                      <div className="font-[700]">{t('reply', 'Reply')}</div>
                     </div>
                     <div className="flex gap-[4px]">
                       <div>2</div>

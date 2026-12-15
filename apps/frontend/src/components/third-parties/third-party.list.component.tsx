@@ -95,6 +95,7 @@ export const ApiModal: FC<{
 };
 
 export const ThirdPartyListComponent: FC<{ reload: () => void }> = (props) => {
+  const t = useT();
   const fetch = useFetch();
   const modals = useModals();
   const { reload } = props;
@@ -155,7 +156,7 @@ export const ThirdPartyListComponent: FC<{ reload: () => void }> = (props) => {
           <div className="whitespace-pre-wrap text-left text-lg">{p.title}</div>
           <div className="whitespace-pre-wrap text-left">{p.description}</div>
           <div className="w-full flex">
-            <Button className="w-full">Add</Button>
+            <Button className="w-full">{t('add', 'Add')}</Button>
           </div>
         </div>
       ))}

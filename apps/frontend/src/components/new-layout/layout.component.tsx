@@ -1,8 +1,8 @@
 'use client';
 
-import React, { ReactNode, useCallback, useEffect, useState } from 'react';
 import { Logo } from '@gitroom/frontend/components/new-layout/logo';
 import { jakartaSans } from '@gitroom/frontend/fonts/plus-jakarta-sans/plus.jakarta.sans.font';
+import { FC, ReactNode, useCallback, useEffect, useState } from 'react';
 const ModeComponent = dynamic(
   () => import('@gitroom/frontend/components/layout/mode.component'),
   {
@@ -10,43 +10,109 @@ const ModeComponent = dynamic(
   }
 );
 
-import clsx from 'clsx';
-import dynamic from 'next/dynamic';
-import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-import { useVariables } from '@gitroom/react/helpers/variable.context';
-import { usePathname, useSearchParams } from 'next/navigation';
-import useSWR from 'swr';
-import { CheckPayment } from '@gitroom/frontend/components/layout/check.payment';
-import { ToolTip } from '@gitroom/frontend/components/layout/top.tip';
-import { ShowMediaBoxModal } from '@gitroom/frontend/components/media/media.component';
+import { CopilotKit } from '@copilotkit/react-core';
+import { FirstBillingComponent } from '@gitroom/frontend/components/billing/first.billing.component';
 import { ShowLinkedinCompany } from '@gitroom/frontend/components/launches/helpers/linkedin.component';
 import { MediaSettingsLayout } from '@gitroom/frontend/components/launches/helpers/media.settings.component';
-import { Toaster } from '@gitroom/react/toaster/toaster';
-import { ShowPostSelector } from '@gitroom/frontend/components/post-url-selector/post.url.selector';
-import { NewSubscription } from '@gitroom/frontend/components/layout/new.subscription';
-import { Support } from '@gitroom/frontend/components/layout/support';
-import { ContinueProvider } from '@gitroom/frontend/components/layout/continue.provider';
-import { ContextWrapper } from '@gitroom/frontend/components/layout/user.context';
-import { CopilotKit } from '@copilotkit/react-core';
-import { MantineWrapper } from '@gitroom/react/helpers/mantine.wrapper';
-import { Impersonate } from '@gitroom/frontend/components/layout/impersonate';
 import { AnnouncementBanner } from '@gitroom/frontend/components/layout/announcement.banner';
+import { CheckPayment } from '@gitroom/frontend/components/layout/check.payment';
+import { ChromeExtensionComponent } from '@gitroom/frontend/components/layout/chrome.extension.component';
+import { ContinueProvider } from '@gitroom/frontend/components/layout/continue.provider';
+import { CalendarSystemComponent } from '@gitroom/frontend/components/layout/calendar.system';
+import { useEmbedded } from '@gitroom/frontend/components/layout/embed.appearance';
+import { TrialTracker } from '@gitroom/frontend/components/layout/gtm.component';
+import { Impersonate } from '@gitroom/frontend/components/layout/impersonate';
+import { LanguageComponent } from '@gitroom/frontend/components/layout/language.component';
+import { NewSubscription } from '@gitroom/frontend/components/layout/new.subscription';
+import {
+  OrganizationSelector,
+  useOrganizationSwitcherVisible,
+} from '@gitroom/frontend/components/layout/organization.selector';
+import { PreConditionComponent } from '@gitroom/frontend/components/layout/pre-condition.component';
+import { setUserTimezone } from '@gitroom/frontend/components/layout/set.timezone';
+import {
+  StreakComponent,
+  useStreakVisible,
+} from '@gitroom/frontend/components/layout/streak.component';
+import { Support } from '@gitroom/frontend/components/layout/support';
 import { Title } from '@gitroom/frontend/components/layout/title';
 import { TopMenu } from '@gitroom/frontend/components/layout/top.menu';
-import { LanguageComponent } from '@gitroom/frontend/components/layout/language.component';
-import { ChromeExtensionComponent } from '@gitroom/frontend/components/layout/chrome.extension.component';
-import NotificationComponent from '@gitroom/frontend/components/notifications/notification.component';
-import { OrganizationSelector } from '@gitroom/frontend/components/layout/organization.selector';
-import { StreakComponent } from '@gitroom/frontend/components/layout/streak.component';
-import { PreConditionComponent } from '@gitroom/frontend/components/layout/pre-condition.component';
+import { ToolTip } from '@gitroom/frontend/components/layout/top.tip';
+import { ContextWrapper } from '@gitroom/frontend/components/layout/user.context';
+import { ShowMediaBoxModal } from '@gitroom/frontend/components/media/media.component';
 import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/sentry.feedback.component';
-import { FirstBillingComponent } from '@gitroom/frontend/components/billing/first.billing.component';
-import { TrialTracker } from '@gitroom/frontend/components/layout/gtm.component';
+import NotificationComponent from '@gitroom/frontend/components/notifications/notification.component';
+import { ShowPostSelector } from '@gitroom/frontend/components/post-url-selector/post.url.selector';
+import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+import { MantineWrapper } from '@gitroom/react/helpers/mantine.wrapper';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { setSentryUser } from '@gitroom/react/sentry/initialize.sentry.client';
-import { setUserTimezone } from '@gitroom/frontend/components/layout/set.timezone';
+import { Toaster } from '@gitroom/react/toaster/toaster';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import clsx from 'clsx';
+import dynamic from 'next/dynamic';
+import { usePathname, useSearchParams } from 'next/navigation';
+import useSWR from 'swr';
+
+const HeaderToolbarSeparator = () => (
+  <div className="w-[1px] h-[20px] bg-blockSeparator mobile:hidden" />
+);
+
+const headerToolbarClassName =
+  'flex gap-[20px] mobile:gap-[14px] mobile:items-center text-textItemBlur';
+
+const HeaderToolbar: FC = () => {
+  const embedded = useEmbedded();
+  const streakVisible = useStreakVisible();
+  const orgSwitcherVisible = useOrganizationSwitcherVisible();
+  const { sentryDsn, billingEnabled } = useVariables();
+
+  const blocks: ReactNode[] = [];
+
+  const add = (visible: boolean, node: ReactNode) => {
+    if (!visible) {
+      return;
+    }
+    if (blocks.length) {
+      blocks.push(<HeaderToolbarSeparator key={`sep-${blocks.length}`} />);
+    }
+    blocks.push(node);
+  };
+
+  add(streakVisible, <StreakComponent key="streak" />);
+  add(
+    !embedded && orgSwitcherVisible,
+    <OrganizationSelector key="org" trailingSeparator={false} />
+  );
+  add(
+    !embedded,
+    <div key="mode" className="hover:text-newTextColor">
+      <ModeComponent />
+    </div>
+  );
+  add(!embedded, <CalendarSystemComponent key="calendar" />);
+  add(!embedded, <LanguageComponent key="language" />);
+  add(
+    !embedded && billingEnabled,
+    <div key="chrome" className="contents mobile:hidden">
+      <ChromeExtensionComponent />
+    </div>
+  );
+  add(
+    !!sentryDsn,
+    <div key="feedback" className="contents mobile:hidden">
+      <AttachToFeedbackIcon />
+    </div>
+  );
+  add(true, <NotificationComponent key="notifications" />);
+
+  return <div className={headerToolbarClassName}>{blocks}</div>;
+};
 
 export const LayoutComponent = ({ children }: { children: ReactNode }) => {
+  const t = useT();
   const fetch = useFetch();
+  const embedded = useEmbedded();
 
   const { backendUrl, billingEnabled, isGeneral } = useVariables();
 
@@ -101,7 +167,8 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
             <div
               className={clsx(
                 'flex flex-col min-h-screen min-w-screen text-newTextColor p-[12px] mobile:p-[8px] mobile:pb-[80px]',
-                jakartaSans.className
+                jakartaSans.className,
+                'app-font'
               )}
             >
               <div>{user?.admin ? <Impersonate /> : <div />}</div>
@@ -111,7 +178,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                 <>
                   <AnnouncementBanner />
                   <div className="flex-1 flex gap-[8px] mobile:gap-0">
-                    <Support />
+                    {!embedded && <Support />}
                     {menuOpen && (
                       <div
                         className="hidden mobile:block fixed inset-0 bg-newBackdrop opacity-60 z-[490]"
@@ -132,10 +199,17 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                           user?.admin && 'pt-[52px] max-h-[1000px]:w-[500px]'
                         )}
                       >
-                        <div className="flex flex-col h-full gap-[32px] mobile:gap-[16px] flex-1 min-w-0 pt-[12px] pb-[20px] mobile:pb-[12px]">
-                          <div className="flex justify-center">
-                            <Logo />
-                          </div>
+                        <div
+                          className={clsx(
+                            'flex flex-col h-full gap-[32px] mobile:gap-[16px] flex-1 min-w-0 pb-[20px] mobile:pb-[12px]',
+                            embedded ? 'pt-[28px]' : 'pt-[12px]'
+                          )}
+                        >
+                          {!embedded && (
+                            <div className="flex justify-center">
+                              <Logo />
+                            </div>
+                          )}
                           <TopMenu />
                         </div>
                       </div>
@@ -146,7 +220,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                         <button
                           className="hidden mobile:flex items-center justify-center w-[36px] h-[36px] -ms-[6px] rounded-[8px] text-textItemBlur hover:text-newTextColor hover:bg-boxFocused"
                           onClick={() => setMenuOpen(true)}
-                          aria-label="Open menu"
+                          aria-label={t('open_menu', 'Open menu')}
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -166,24 +240,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                         <div className="text-[24px] mobile:text-[20px] font-[600] flex flex-1 min-w-0">
                           <Title />
                         </div>
-                        <div className="flex gap-[20px] mobile:gap-[14px] mobile:items-center text-textItemBlur">
-                          <StreakComponent />
-                          <div className="w-[1px] h-[20px] bg-blockSeparator mobile:hidden" />
-                          <OrganizationSelector />
-                          <div className="hover:text-newTextColor">
-                            <ModeComponent />
-                          </div>
-                          <div className="w-[1px] h-[20px] bg-blockSeparator mobile:hidden" />
-                          <LanguageComponent />
-                          <div className="contents mobile:hidden">
-                            <ChromeExtensionComponent />
-                          </div>
-                          <div className="w-[1px] h-[20px] bg-blockSeparator mobile:hidden" />
-                          <div className="contents mobile:hidden">
-                            <AttachToFeedbackIcon />
-                          </div>
-                          <NotificationComponent />
-                        </div>
+                        <HeaderToolbar />
                       </div>
                       <div className="flex flex-1 min-w-0 gap-[1px] mobile:flex-col">
                         {children}

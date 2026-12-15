@@ -10,6 +10,10 @@ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { setCookie } from '@gitroom/frontend/components/layout/layout.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { useToaster } from '@gitroom/react/toaster/toaster';
@@ -363,7 +367,8 @@ const ChargesModal: FC<{ close: () => void }> = ({ close }) => {
       !(await deleteDialog(
         t(
           'refund_selected_confirm',
-          `Are you sure you want to refund ${selected.size} charge(s)? This cannot be undone.`
+          'Are you sure you want to refund {{count}} charge(s)? This cannot be undone.',
+          { count: selected.size }
         ),
         t('yes_refund', 'Yes, refund'),
         t('confirm_refund', 'Confirm Refund'),
@@ -970,6 +975,7 @@ const CreditsUsage: FC<{ page: number; setPage: (page: number) => void }> = ({
   setPage,
 }) => {
   const t = useT();
+  const system = useCalendarSystem();
   const { data } = useCreditsUsage(page);
 
   const typeLabel = (type: CreditUsage['type']) =>
@@ -987,9 +993,9 @@ const CreditsUsage: FC<{ page: number; setPage: (page: number) => void }> = ({
           {data?.from && (
             <span className="font-[400] text-textItemBlur">
               {' '}
-              ({fromUtc(data.from).format('D MMM, YYYY')} -{' '}
+              ({formatCalendar(fromUtc(data.from), 'dayMonthYear', system)} -{' '}
               {data.to
-                ? fromUtc(data.to).format('D MMM, YYYY')
+                ? formatCalendar(fromUtc(data.to), 'dayMonthYear', system)
                 : t('now', 'now')}
               )
             </span>
@@ -1031,7 +1037,7 @@ const CreditsUsage: FC<{ page: number; setPage: (page: number) => void }> = ({
               {data.rows.map((row) => (
                 <tr key={row.id} className="border-b border-newTableBorder">
                   <td className="p-[8px] whitespace-nowrap">
-                    {fromUtc(row.createdAt).format('D MMM, YYYY HH:mm')}
+                    {formatCalendar(fromUtc(row.createdAt), 'dayMonthTime', system)}
                   </td>
                   <td className="p-[8px]">
                     {row.credits < 0
@@ -1064,6 +1070,7 @@ const GrantCreditsModal: FC = () => {
   const fetch = useFetch();
   const toast = useToaster();
   const t = useT();
+  const system = useCalendarSystem();
   const user = useUser();
   const { data: images, mutate: mutateImages } =
     useImpersonatedCredits('ai_images');
@@ -1195,7 +1202,7 @@ const GrantCreditsModal: FC = () => {
               {t('current_period_started_on', 'Current period started on:')}{' '}
               <span className="font-[600]">
                 {granted?.periodStart
-                  ? fromUtc(granted.periodStart).format('D MMM, YYYY')
+                  ? formatCalendar(fromUtc(granted.periodStart), 'dayMonthYear', system)
                   : '-'}
               </span>
             </div>
@@ -1420,7 +1427,8 @@ const SwitchUser = () => {
       !(await deleteDialog(
         t(
           'switch_user_confirm',
-          `This will replace the current account's login with ${selected.email}. All data and the subscription stay with the account — only the login changes, and the new login gains its full access. Switch back to revert.`
+          "This will replace the current account's login with {{email}}. All data and the subscription stay with the account — only the login changes, and the new login gains its full access. Switch back to revert.",
+          { email: selected.email }
         ),
         t('yes_switch', 'Yes, switch'),
         t('switch_user_title', 'Switch User?'),
@@ -1599,7 +1607,10 @@ export const Impersonate = () => {
                 <div className="flex-1 mobile:basis-full">
                   <Input
                     autoComplete="off"
-                    placeholder="Write the user details"
+                    placeholder={t(
+                      'placeholder_user_details',
+                      'Write the user details'
+                    )}
                     name="impersonate"
                     disableForm={true}
                     label=""

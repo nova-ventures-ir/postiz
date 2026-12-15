@@ -7,6 +7,10 @@ import { capitalize } from 'lodash';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Select } from '@gitroom/react/form/select';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
 
 interface Invoice {
@@ -56,8 +60,8 @@ const formatAmount = (amount: number, currency: string) => {
   );
 };
 
-const formatDate = (unix: number | null) =>
-  unix ? fromUtc(unix * 1000).format('D MMM, YYYY') : '';
+const formatDate = (unix: number | null, system: 'gregory' | 'jalali') =>
+  unix ? formatCalendar(fromUtc(unix * 1000), 'dayMonthYear', system) : '';
 
 const ActionLink: FC<{
   href: string;
@@ -79,6 +83,7 @@ const ActionLink: FC<{
 
 export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
   const t = useT();
+  const system = useCalendarSystem();
   const { data, isLoading, error } = useInvoices();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -123,11 +128,11 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
               ? t('billing_monthly', 'Monthly')
               : '',
           amountLabel: formatAmount(invoice.amount, invoice.currency),
-          purchaseDate: formatDate(invoice.created),
-          endDate: formatDate(invoice.periodEnd),
+          purchaseDate: formatDate(invoice.created, system),
+          endDate: formatDate(invoice.periodEnd, system),
           statusInfo: statuses[invoice.status] || statuses.void,
         })),
-    [data, statuses, t]
+    [data, statuses, t, system]
   );
 
   const filtered = useMemo(() => {

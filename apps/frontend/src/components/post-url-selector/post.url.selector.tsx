@@ -10,6 +10,10 @@ import removeMd from 'remove-markdown';
 import clsx from 'clsx';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 const postUrlEmitter = new EventEmitter();
 export const ShowPostSelector = () => {
@@ -76,6 +80,7 @@ export const PostSelector: FC<{
   date: dayjs.Dayjs;
 }> = (props) => {
   const { onClose, onSelect, only, date, noModal } = props;
+  const system = useCalendarSystem();
   const fetch = useFetch();
   const fetchOldPosts = useCallback(() => {
     return fetch(
@@ -135,7 +140,7 @@ export const PostSelector: FC<{
                     <TopTitle
                       title={
                         'Select Post Before ' +
-                        date.format('DD/MM/YYYY HH:mm:ss')
+                        formatCalendar(date, 'dateTimeSeconds', system)
                       }
                     />
                   </div>

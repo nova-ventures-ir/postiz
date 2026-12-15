@@ -13,6 +13,7 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { loadStripe, Stripe } from '@stripe/stripe-js';
 import { OrganizationSelector } from '@gitroom/frontend/components/layout/organization.selector';
+import { CalendarSystemComponent } from '@gitroom/frontend/components/layout/calendar.system';
 import { LanguageComponent } from '@gitroom/frontend/components/layout/language.component';
 import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/sentry.feedback.component';
 import NotificationComponent from '@gitroom/frontend/components/notifications/notification.component';
@@ -173,7 +174,12 @@ export const FirstBillingComponent = () => {
         <div className="flex" onClick={showYouTube}>
           <div className="tablet:mb-[32px] cursor-pointer mt-[32px] flex gap-[10px] items-center underline hover:font-[700]">
             <PlatformIcon identifier="youtube" size={20} />
-            <div>See the power of Postiz (click here)</div>
+            <div>
+              {t(
+                'see_power_of_postiz',
+                'See the power of Postiz (click here)'
+              )}
+            </div>
           </div>
         </div>
 
@@ -223,6 +229,8 @@ export const FirstBillingComponent = () => {
             <div className="hover:text-newTextColor">
               <ModeComponent />
             </div>
+            <div className="w-[1px] h-[20px] bg-blockSeparator" />
+            <CalendarSystemComponent />
             <div className="w-[1px] h-[20px] bg-blockSeparator" />
             <LanguageComponent />
             <div className="w-[1px] h-[20px] bg-blockSeparator" />

@@ -5,6 +5,7 @@ import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validatio
 import { textSlicer } from '@gitroom/helpers/utils/count.length';
 import { escape } from 'lodash';
 import { FC } from 'react';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
 import { SliderComponent } from '@gitroom/frontend/components/third-parties/slider.component';
 
@@ -12,6 +13,7 @@ export const InstagramPreview: FC<{
   maximumCharacters?: number;
 }> = (props) => {
   const { value: topValue, integration } = useIntegration();
+  const t = useT();
   const current = useLaunchStore((state) => state.current);
   const mediaDir = useMediaDirectory();
 
@@ -216,9 +218,13 @@ export const InstagramPreview: FC<{
                   </div>
                   <div className="flex font-[400] text-[12px] text-textLinkedin items-center">
                     <div className="flex gap-[16px] flex-1">
-                      <div className="font-[700]">30m</div>
-                      <div className="font-[700]">8 Likes</div>
-                      <div className="font-[700]">Reply</div>
+                      <div className="font-[700]">
+                        {t('minutes_short', '{{count}}m', { count: 30 })}
+                      </div>
+                      <div className="font-[700]">
+                        {t('likes_count', '{{count}} Likes', { count: 8 })}
+                      </div>
+                      <div className="font-[700]">{t('reply', 'Reply')}</div>
                     </div>
                   </div>
                 </div>

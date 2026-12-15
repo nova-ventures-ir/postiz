@@ -411,6 +411,10 @@ div div .set-font-family {
 
 .col-calendar:hover:before {
   content: 'Date passed';
+}
+
+html[lang='fa'] .col-calendar:hover:before {
+  content: 'تاریخ گذشته';
   color: var(--color-text);
   position: absolute;
   left: 50%;
@@ -531,6 +535,20 @@ div div .set-font-family {
 .bottomSheetOpen #chatbase-bubble-window,
 .bottomSheetOpen #chatbase-message-bubbles {
   display: none !important;
+}
+
+html[lang='fa'] .app-font,
+html[lang='fa'] .copilotKitChat,
+html[lang='fa'] .copilotKitPopup,
+html[lang='fa'] .copilotKitSidebar {
+  font-family: var(--font-iran-sans-x), sans-serif !important;
+}
+
+html[lang='fa'],
+html[lang='fa'] * {
+  -moz-font-feature-settings: 'ss03';
+  -webkit-font-feature-settings: 'ss03';
+  font-feature-settings: 'ss03' !important;
 }
 
 html[dir='rtl'] .rbox {

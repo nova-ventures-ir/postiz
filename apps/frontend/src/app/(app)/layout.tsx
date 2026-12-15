@@ -5,8 +5,10 @@ import '../global.scss';
 import 'react-tooltip/dist/react-tooltip.css';
 import '@copilotkit/react-ui/styles.css';
 import LayoutContext from '@gitroom/frontend/components/layout/layout.context';
+import { EmbedAppearance } from '@gitroom/frontend/components/layout/embed.appearance';
 import { ReactNode } from 'react';
 import { jakartaSans } from '@gitroom/frontend/fonts/plus-jakarta-sans/plus.jakarta.sans.font';
+import { iranSansX } from '@gitroom/frontend/fonts/iran-sans-x/iran.sans.x.font';
 import PlausibleProvider from 'next-plausible';
 import clsx from 'clsx';
 import { VariableContextComponent } from '@gitroom/react/helpers/variable.context';
@@ -22,6 +24,8 @@ import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import {
   cookieName,
   fallbackLng,
+  languages,
+  rtlLanguages,
 } from '@gitroom/react/translation/i18n.config';
 import { HtmlComponent } from '@gitroom/frontend/components/layout/html.component';
 import Script from 'next/script';
@@ -29,12 +33,17 @@ import { ChangeDirClient } from '@gitroom/frontend/components/new-layout/change.
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
-  const language = cookieStore.get(cookieName)?.value || fallbackLng;
+  const storedLanguage = cookieStore.get(cookieName)?.value || fallbackLng;
+  const language = languages.includes(storedLanguage)
+    ? storedLanguage
+    : fallbackLng;
+  const direction = rtlLanguages.includes(language) ? 'rtl' : 'ltr';
+  const mode = cookieStore.get('mode')?.value === 'light' ? 'light' : 'dark';
   const Plausible = !!process.env.STRIPE_PUBLISHABLE_KEY
     ? PlausibleProvider
     : Fragment;
   return (
-    <html>
+    <html lang={language} dir={direction}>
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         {!!process.env.DATAFAST_WEBSITE_ID && (
@@ -48,7 +57,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </head>
       <ChangeDirClient />
       <body
-        className={clsx(jakartaSans.className, 'dark text-primary !bg-primary')}
+        className={clsx(
+          jakartaSans.className,
+          iranSansX.variable,
+          'app-font',
+          mode,
+          'text-primary !bg-primary'
+        )}
       >
         <VariableContextComponent
           storageProvider={
@@ -79,6 +94,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             process.env.NEXT_PUBLIC_LINKEDIN_PIXEL_EVENTS || ''
           }
           telegramBotName={process.env.TELEGRAM_BOT_NAME!}
+          baleBotName={process.env.BALE_BOT_NAME!}
           neynarClientId={process.env.NEYNAR_CLIENT_ID!}
           appleClientId={process.env.APPLE_CLIENT_ID!}
           isSecured={!process.env.NOT_SECURED}
@@ -108,6 +124,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               domain={!!process.env.IS_GENERAL ? 'postiz.com' : 'gitroom.com'}
             >
               <LayoutContext>
+                <EmbedAppearance />
                 <UtmSaver />
                 {children}
               </LayoutContext>

@@ -11,7 +11,11 @@ import {
 } from '@gitroom/frontend/components/ui/platform.icon.component';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
-import dayjs from 'dayjs';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
+import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import { Button } from '@gitroom/react/form/button';
 import { useRouter } from 'next/navigation';
 import { useToaster } from '@gitroom/react/toaster/toaster';
@@ -39,6 +43,7 @@ const useAnalyticsProviders = (enabled: boolean) => {
 export const PlatformAnalytics = () => {
   const fetch = useFetch();
   const t = useT();
+  const system = useCalendarSystem();
   const router = useRouter();
 
   const [current, setCurrent] = useState(0);
@@ -278,8 +283,8 @@ export const PlatformAnalytics = () => {
                   {currentIntegration?.name}
                 </div>
                 <div className="text-[13px] text-textItemBlur">
-                  {dayjs().subtract(keys, 'day').format('MMM D')} -{' '}
-                  {dayjs().format('MMM D, YYYY')}
+                  {formatCalendar(newDayjs().subtract(keys, 'day'), 'monthDay', system)} -{' '}
+                  {formatCalendar(newDayjs(), 'monthDayYear', system)}
                 </div>
               </div>
               <div className="flex p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]">

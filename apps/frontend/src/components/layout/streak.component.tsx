@@ -3,10 +3,10 @@
 import { FC, useMemo } from 'react';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 
-export const StreakComponent: FC = () => {
+export function usePostingStreakDays() {
   const user = useUser();
 
-  const streakDays = useMemo(() => {
+  return useMemo(() => {
     if (!user?.streakSince) return 0;
     const streakStart = new Date(user.streakSince);
     const now = new Date();
@@ -18,6 +18,17 @@ export const StreakComponent: FC = () => {
 
     return diffDays + 1;
   }, [user?.streakSince]);
+}
+
+export function useStreakVisible() {
+  const user = useUser();
+  const streakDays = usePostingStreakDays();
+  return !!user?.streakSince && streakDays > 0;
+}
+
+export const StreakComponent: FC = () => {
+  const user = useUser();
+  const streakDays = usePostingStreakDays();
 
   const tooltipContent = useMemo(() => {
     if (streakDays === 1) {

@@ -19,11 +19,13 @@ import { DNDProvider } from '@gitroom/frontend/components/launches/helpers/dnd.p
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
+import {
   fromUtc,
   newDayjs,
 } from '@gitroom/frontend/components/layout/set.timezone';
-import { isUSCitizen } from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
-
 const useSearchPosts = (params: string) => {
   const fetch = useFetch();
   const load = useCallback(async () => {
@@ -42,6 +44,7 @@ const SearchPostsPage: FC<{
   loadMore: (cursor: number) => void;
 }> = ({ params, cursor, isLast, onMutate, loadMore }) => {
   const t = useT();
+  const system = useCalendarSystem();
   const user = useUser();
   const { integrations } = useCalendar();
   const modal = useModals();
@@ -78,9 +81,7 @@ const SearchPostsPage: FC<{
       {(data?.posts || []).map((post: any) => (
         <div key={post.id} className="flex flex-col gap-[4px]">
           <div className="text-textColor/50 text-[12px]">
-            {fromUtc(post.publishDate).format(
-              isUSCitizen() ? 'MM/DD/YYYY hh:mm A' : 'DD/MM/YYYY HH:mm'
-            )}
+            {formatCalendar(fromUtc(post.publishDate), 'dateTime', system)}
           </div>
           <CalendarItem
             display="day"

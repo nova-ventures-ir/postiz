@@ -5,6 +5,7 @@ import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
+import { useEmbedded } from '@gitroom/frontend/components/layout/embed.appearance';
 
 interface MenuItemInterface {
   name: string;
@@ -43,7 +44,7 @@ export const useMenuItem = () => {
       path: '/launches',
     },
     {
-      name: 'Agent',
+      name: t('agent', 'Agent'),
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -248,6 +249,7 @@ export const useMenuItem = () => {
 
 export const TopMenu: FC = () => {
   const user = useUser();
+  const embedded = useEmbedded();
   const { firstMenu, secondMenu } = useMenuItem();
   const { isGeneral, billingEnabled } = useVariables();
   return (
@@ -289,6 +291,9 @@ export const TopMenu: FC = () => {
         {secondMenu
           .filter((f) => {
             if (f.hide) {
+              return false;
+            }
+            if (embedded && f.path.includes('postiz.com')) {
               return false;
             }
             if (f.requireBilling && !billingEnabled) {

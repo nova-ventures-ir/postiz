@@ -8,6 +8,7 @@ import clsx from 'clsx';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { Input } from '@gitroom/react/form/input';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+import { formatCalendar, useCalendarSystem } from '@gitroom/frontend/components/layout/calendar.system';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 export const CommentBox: FC<{
   value?: string;
@@ -143,6 +144,7 @@ export const CommentComponent: FC<{
   date: dayjs.Dayjs;
 }> = (props) => {
   const { date } = props;
+  const system = useCalendarSystem();
   const { closeAll } = useModals();
   const [commentsList, setCommentsList] = useState<Comments[]>([]);
   const user = useUser();
@@ -267,7 +269,7 @@ export const CommentComponent: FC<{
   }, []);
   return (
     <div className="relative flex gap-[20px] flex-col flex-1 rounded-[4px] border border-customColor6 bg-sixth p-[16px] pt-0">
-      <TopTitle title={`Comments for ${date.format('DD/MM/YYYY HH:mm')}`} />
+      <TopTitle title={`Comments for ${formatCalendar(date, 'dateTime', system)}`} />
       <button
         onClick={closeAll}
         className="outline-none absolute end-[20px] top-[15px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"

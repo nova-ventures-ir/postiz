@@ -40,6 +40,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
+import { formatCalendar } from '@gitroom/frontend/components/layout/calendar.system';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { capitalize, sortBy } from 'lodash';
 import { SelectCustomer } from '@gitroom/frontend/components/launches/select.customer';
@@ -608,9 +609,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               `${integrations.find((i) => i.id === p.integration)?.name} ${t(
                 'republish_at',
                 'at'
-              )} ${(channelDates[p.integration] || date).format(
-                'DD/MM/YYYY HH:mm'
-              )}`
+              )} ${formatCalendar(channelDates[p.integration] || date, 'dateTime')}`
           )
           .join(', ');
         // it closes on a choice, so a save that then fails its checks shows
@@ -1533,6 +1532,7 @@ After using the addPostFor{num} it will create a new addPostContentFor{num+ 1} f
 `}
         labels={{
           title: t('your_assistant', 'Your Assistant'),
+          placeholder: t('type_a_message', 'Type a message...'),
           initial: t(
             'assistant_initial_message',
             'Hi! I can help you to refine your social media posts.'

@@ -9,6 +9,7 @@ import {
   OAuthSelfHosted,
 } from '@gitroom/frontend/components/oauth/self.hosted.component';
 import useSWR from 'swr';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 const useCurrentUser = (logged: boolean) => {
   const fetch = useFetch();
@@ -27,6 +28,7 @@ const useOrganizations = (logged: boolean) => {
 };
 
 export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+  const t = useT();
   const searchParams = useSearchParams();
   const fetch = useFetch();
   const [appInfo, setAppInfo] = useState<any>(null);
@@ -193,7 +195,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
             </svg>
           </div>
           <div className="text-[28px] font-semibold mb-[12px]">
-            Authorization Error
+            {t('authorization_error', 'Authorization Error')}
           </div>
           <div className="text-[16px] text-gray-400 max-w-[400px]">
             {error}
@@ -260,19 +262,36 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
             <>
               <div className="border-t border-[#2A2929] pt-[16px]">
                 <div className="text-[14px] text-gray-400 mb-[12px]">
-                  This application is requesting access to your Postiz
-                  account. It will be able to:
+                  {t(
+                    'oauth_requesting_access',
+                    'This application is requesting access to your Postiz account. It will be able to:'
+                  )}
                 </div>
                 <ul className="text-[14px] list-disc list-inside space-y-[4px]">
-                  <li>Access your integrations and channels</li>
-                  <li>Create and schedule posts on your behalf</li>
-                  <li>Read your post analytics</li>
+                  <li>
+                    {t(
+                      'oauth_access_integrations',
+                      'Access your integrations and channels'
+                    )}
+                  </li>
+                  <li>
+                    {t(
+                      'oauth_create_posts',
+                      'Create and schedule posts on your behalf'
+                    )}
+                  </li>
+                  <li>
+                    {t('oauth_read_analytics', 'Read your post analytics')}
+                  </li>
                 </ul>
               </div>
 
               {logged && (
                 <div className="text-[14px] text-gray-400">
-                  Access will be granted to the organization{' '}
+                  {t(
+                    'oauth_access_granted_org',
+                    'Access will be granted to the organization'
+                  )}{' '}
                   <span className="text-white font-semibold">
                     {organization?.name || '...'}
                   </span>
@@ -286,14 +305,14 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                     disabled={submitting || !organization}
                     className="flex-1 bg-[#612BD3] hover:bg-[#7B3FF2] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
                   >
-                    Authorize
+                    {t('authorize', 'Authorize')}
                   </button>
                   <button
                     onClick={() => handleAction('deny')}
                     disabled={submitting}
                     className="flex-1 bg-[#2A2929] hover:bg-[#3A3939] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
                   >
-                    Deny
+                    {t('deny', 'Deny')}
                   </button>
                 </div>
               ) : (
@@ -301,7 +320,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                   onClick={signIn}
                   className="bg-[#612BD3] hover:bg-[#7B3FF2] text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
                 >
-                  Sign in to Postiz
+                  {t('sign_in_to_postiz', 'Sign in to Postiz')}
                 </button>
               )}
 
@@ -311,7 +330,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                   disabled={submitting}
                   className="text-[14px] text-gray-400 hover:text-white disabled:opacity-50 transition-colors"
                 >
-                  Use self-hosted
+                  {t('use_self_hosted', 'Use self-hosted')}
                 </button>
               )}
             </>

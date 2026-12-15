@@ -3,6 +3,9 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import clsx from 'clsx';
 import { ExpandIcon, CollapseIcon } from '@gitroom/frontend/components/ui/icons';
 
+export const topTitleTranslationKey = (title: string) =>
+  `top_title_${title.toLowerCase().replace(/\s+/g, '_').replace(/[^\w]/g, '')}`;
+
 export const TopTitle: FC<{
   title: string;
   shouldExpend?: boolean;
@@ -19,14 +22,7 @@ export const TopTitle: FC<{
 
   // Translate the title using a key derived from the title itself
   // This creates a consistent key pattern for each title
-  const translatedTitle = t(
-    // Convert to lowercase, replace spaces with underscores
-    `top_title_${title
-      .toLowerCase()
-      .replace(/\s+/g, '_')
-      .replace(/[^\w]/g, '')}`,
-    title
-  );
+  const translatedTitle = t(topTitleTranslationKey(title), title);
 
   return (
     <div

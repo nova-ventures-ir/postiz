@@ -5,21 +5,37 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import clsx from 'clsx';
-export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
-  asOpenSelect,
-}) => {
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
+
+const organizationListConfig = {
+  revalidateIfStale: false,
+  revalidateOnFocus: false,
+  refreshWhenOffline: false,
+  refreshWhenHidden: false,
+  revalidateOnReconnect: false,
+} as const;
+
+export function useOrganizationList() {
   const fetch = useFetch();
-  const user = useUser();
   const load = useCallback(async () => {
     return await (await fetch('/user/organizations')).json();
-  }, []);
-  const { isLoading, data } = useSWR('organizations', load, {
-    revalidateIfStale: false,
-    revalidateOnFocus: false,
-    refreshWhenOffline: false,
-    refreshWhenHidden: false,
-    revalidateOnReconnect: false,
-  });
+  }, [fetch]);
+  return useSWR('organizations', load, organizationListConfig);
+}
+
+export function useOrganizationSwitcherVisible() {
+  const { isLoading, data } = useOrganizationList();
+  return !isLoading && Array.isArray(data) && data.length > 1;
+}
+
+export const OrganizationSelector: FC<{
+  asOpenSelect?: boolean;
+  trailingSeparator?: boolean;
+}> = ({ asOpenSelect, trailingSeparator = true }) => {
+  const t = useT();
+  const fetch = useFetch();
+  const user = useUser();
+  const { isLoading, data } = useOrganizationList();
   const current = useMemo(() => {
     return data?.find((d: any) => d.id === user?.orgId);
   }, [data]);
@@ -36,7 +52,7 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
       });
       window.location.reload();
     },
-    []
+    [fetch]
   );
   if (isLoading || (!isLoading && data?.length === 1)) {
     return null;
@@ -46,7 +62,7 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
       <div className="hover:text-newTextColor">
         <div className="group text-[12px] relative">
           {asOpenSelect && (
-            <div className="bg-btnPrimary !flex !relative max-w-[500px] mx-auto py-[12px] px-[12px]">Select Organization</div>
+            <div className="bg-btnPrimary !flex !relative max-w-[500px] mx-auto py-[12px] px-[12px]">{t('label_select_organization', 'Select organization')}</div>
           )}
           {!asOpenSelect && (
             <div className="flex items-center gap-[6px]">
@@ -92,10 +108,10 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
                         {' '}
                         (
                         {org?.users?.[0]?.role === 'SUPERADMIN'
-                          ? 'Super-Admin'
+                          ? t('super_admin', 'Super Admin')
                           : org?.users?.[0]?.role === 'ADMIN'
-                          ? 'Admin'
-                          : 'User'}
+                          ? t('admin', 'Admin')
+                          : t('user', 'User')}
                         )
                       </span>
                     )}
@@ -106,7 +122,9 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
           )}
         </div>
       </div>
-      {!asOpenSelect && <div className="w-[1px] h-[20px] bg-blockSeparator mobile:hidden" />}
+      {!asOpenSelect && trailingSeparator && (
+        <div className="w-[1px] h-[20px] bg-blockSeparator mobile:hidden" />
+      )}
     </>
   );
 };

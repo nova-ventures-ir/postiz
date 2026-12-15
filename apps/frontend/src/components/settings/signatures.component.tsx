@@ -180,6 +180,7 @@ const AddOrRemoveSignature: FC<{
   const text = form.watch('content');
   const autoAdd = form.watch('autoAdd');
   const modal = useModals();
+  const t = useT();
   const callBack = useCallback(
     async (values: any) => {
       await fetch(data?.id ? `/signatures/${data.id}` : '/signatures', {
@@ -188,17 +189,15 @@ const AddOrRemoveSignature: FC<{
       });
       toast.show(
         data?.id
-          ? 'Signature updated successfully'
-          : 'Signature added successfully',
+          ? t('signature_updated', 'Signature updated successfully')
+          : t('signature_added', 'Signature added successfully'),
         'success'
       );
       modal.closeCurrent();
       reload();
     },
-    [data, modal]
+    [data, modal, t]
   );
-
-  const t = useT();
 
   return (
     <FormProvider {...form}>
@@ -235,7 +234,7 @@ const AddOrRemoveSignature: FC<{
               onChange={(e) => {
                 form.setValue('content', e.target.value);
               }}
-              placeholder="Write your signature..."
+              placeholder={t('placeholder_signature', 'Write your signature...')}
               autosuggestionsConfig={{
                 textareaPurpose: `Assist me in writing social media signature`,
                 chatApiConfigs: {},

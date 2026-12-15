@@ -25,6 +25,10 @@ import { useTrack } from '@gitroom/react/helpers/use.track';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { FinishTrial } from '@gitroom/frontend/components/billing/finish.trial';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { useDubClickId } from '@gitroom/frontend/components/layout/dubAnalytics';
@@ -130,6 +134,7 @@ const BillingCycle: FC<{
 }> = (props) => {
   const { tier, canceled } = props;
   const t = useT();
+  const system = useCalendarSystem();
   const { data: renewal } = useRenewal();
   const { data: images } = useCredits('ai_images');
   const { data: videos } = useCredits('ai_videos');
@@ -185,7 +190,7 @@ const BillingCycle: FC<{
                   )
                 : t('billing_renews_on', 'Your plan renews on')}{' '}
               <bdi className="font-[600] text-newTextColor">
-                {fromUtc(renewal.renewsAt * 1000).format('D MMM, YYYY')}
+                {formatCalendar(fromUtc(renewal.renewsAt * 1000), 'dayMonthYear', system)}
               </bdi>
               {'. '}
             </>
@@ -431,6 +436,7 @@ export const MainBillingComponent: FC<{
   const toast = useToaster();
   const paymentAction = usePaymentAction();
   const user = useUser();
+  const system = useCalendarSystem();
   const dub = useDubClickId();
   const [fbc] = useCookie('_fbc', '');
   const [fbp] = useCookie('_fbp', '');
@@ -801,7 +807,7 @@ export const MainBillingComponent: FC<{
       return {
         label: subscription?.cancelAt
           ? t('billing_downgrade_on', 'Downgrade on {{date}}', {
-              date: fromUtc(subscription.cancelAt).format('D MMM, YYYY'),
+              date: formatCalendar(fromUtc(subscription.cancelAt), 'dayMonthYear', system),
             })
           : t('cancel_subscription_1', 'Cancel subscription'),
         onClick: moveToCheckout('FREE'),
@@ -884,7 +890,7 @@ export const MainBillingComponent: FC<{
               'Your subscription will be canceled at'
             )}{' '}
             <bdi className="font-[600]">
-              {fromUtc(subscription.cancelAt).format('D MMM, YYYY')}
+              {formatCalendar(fromUtc(subscription.cancelAt), 'dayMonthYear', system)}
             </bdi>
             {'. '}
             {t(

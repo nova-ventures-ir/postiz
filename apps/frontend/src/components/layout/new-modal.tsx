@@ -15,6 +15,8 @@ import { Button } from '@gitroom/react/form/button';
 import { useHotkeys } from 'react-hotkeys-hook';
 import clsx from 'clsx';
 import { EventEmitter } from 'events';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { topTitleTranslationKey } from '@gitroom/frontend/components/launches/helpers/top.title.component';
 
 interface OpenModalInterface {
   title?: any;
@@ -102,7 +104,12 @@ export const Component: FC<{
   isLast: boolean;
   modal: { id: string } & OpenModalInterface;
 }> = memo(({ isLast, modal, closeModal, zIndex }) => {
+  const t = useT();
   const decision = useDecisionModal();
+  const title =
+    typeof modal.title === 'string'
+      ? t(topTitleTranslationKey(modal.title), modal.title)
+      : modal.title;
   const closeModalFunction = useCallback(async () => {
     if (modal.askClose) {
       const open = await decision.open();
@@ -222,7 +229,7 @@ export const Component: FC<{
             >
               <div className="flex items-center">
                 <div className="text-[24px] mobile:text-[20px] mobile:pe-[28px] font-[600] flex-1">
-                  {modal.title}
+                  {title}
                 </div>
                 {typeof modal.withCloseButton === 'undefined' ||
                 modal.withCloseButton ? (

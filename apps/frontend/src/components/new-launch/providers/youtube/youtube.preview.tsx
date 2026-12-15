@@ -1,4 +1,5 @@
 import { FC } from 'react';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useWatch } from 'react-hook-form';
 import { capitalize, escape } from 'lodash';
 import { useSettings } from '@gitroom/frontend/components/launches/helpers/use.values';
@@ -13,6 +14,7 @@ export const YoutubePreview: FC<{
   maximumCharacters?: number;
 }> = (props) => {
   const { value: topValue, integration } = useIntegration();
+  const t = useT();
   const current = useLaunchStore((state) => state.current);
   const mediaDir = useMediaDirectory();
   const { control } = useSettings();
@@ -89,11 +91,15 @@ export const YoutubePreview: FC<{
           </div>
           <div className="flex flex-col">
             <div className="text-[14px] font-[500]">{integration?.name}</div>
-            <div className="text-[10px] font-[400]">16.7M subscribers</div>
+            <div className="text-[10px] font-[400]">
+              {t('subscribers_count', '{{count}} subscribers', {
+                count: '16.7M',
+              })}
+            </div>
           </div>
           <div>
             <div className="h-[32px] text-[12px] text-newBgColor font-[500] px-[14px] flex justify-center items-center bg-youtubeButton rounded-[16px]">
-              Subscribe
+              {t('subscribe', 'Subscribe')}
             </div>
           </div>
         </div>

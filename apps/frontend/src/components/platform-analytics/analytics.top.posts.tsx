@@ -2,6 +2,10 @@ import { FC, useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
@@ -49,6 +53,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
   date,
 }) => {
   const t = useT();
+  const system = useCalendarSystem();
   const mediaDirectory = useMediaDirectory();
   const { data, isLoading } = useChannelPosts(integrationId, date);
   const posts = useMemo(() => (Array.isArray(data) ? data : []), [data]);
@@ -157,7 +162,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
               {post.content || '-'}
             </div>
             <div className="w-[80px] shrink-0 text-[13px] text-textItemBlur mobile:w-auto">
-              {dayjs(post.publishDate).format('MMM D')}
+              {formatCalendar(dayjs(post.publishDate), 'monthDay', system)}
             </div>
           </div>
           <div className="flex items-center gap-[12px] mobile:flex-wrap mobile:gap-x-[16px] mobile:ps-[52px]">

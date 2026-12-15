@@ -14,7 +14,10 @@ export const languages = [
   'ar',
   'tr',
   'vi',
+  'fa',
 ];
+
+export const rtlLanguages = ['he', 'ar', 'fa'];
 
 export const defaultNS = 'translation';
 export const cookieName = 'i18next';

@@ -12,6 +12,10 @@ import {
 import { modeEmitter } from '@gitroom/frontend/components/layout/mode.component';
 import useCookie from 'react-use-cookie';
 import { Button } from '@gitroom/react/form/button';
+import {
+  formatCalendar,
+  useCalendarSystem,
+} from '@gitroom/frontend/components/layout/calendar.system';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -197,6 +201,7 @@ const StripeInputs: FC<{
 const PriceBreakdown: FC = () => {
   const checkoutState = useCheckout();
   const t = useT();
+  const system = useCalendarSystem();
 
   if (checkoutState.type !== 'success') {
     return null;
@@ -215,7 +220,7 @@ const PriceBreakdown: FC = () => {
   const dueToday = checkout?.total?.total?.amount || '$0.00';
   const nextBillingTotal = recurring?.dueNext?.total?.amount;
   const nextBillingDate = recurring?.trial?.trialEnd
-    ? newDayjs(recurring.trial.trialEnd * 1000).format('MMMM D, YYYY')
+    ? formatCalendar(newDayjs(recurring.trial.trialEnd * 1000), 'longMonthDate', system)
     : null;
   const billingInterval =
     recurring?.interval === 'month'
@@ -314,6 +319,7 @@ const AppliedCouponDisplay: FC<{
   onRemove: () => void;
 }> = ({ appliedCode, checkout, isApplying, onRemove }) => {
   const t = useT();
+  const system = useCalendarSystem();
 
   // Get discount display from checkout state
   const getDiscountDisplay = (): string | null => {
@@ -364,11 +370,11 @@ const AppliedCouponDisplay: FC<{
 
     if (expiresAt && typeof expiresAt === 'number') {
       const date = new Date(expiresAt * 1000);
-      return newDayjs(date).format('MMMM D, YYYY');
+      return formatCalendar(newDayjs(date), 'longMonthDate', system);
     }
 
     if (expiresAt && typeof expiresAt === 'string') {
-      return newDayjs(expiresAt).format('MMMM D, YYYY');
+      return formatCalendar(newDayjs(expiresAt), 'longMonthDate', system);
     }
 
     return null;
@@ -606,6 +612,7 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
 const SubmitBar: FC<{ loading: boolean }> = ({ loading }) => {
   const checkout = useCheckout();
   const t = useT();
+  const system = useCalendarSystem();
   if (checkout.type === 'loading' || checkout.type === 'error') {
     return null;
   }
@@ -622,9 +629,11 @@ const SubmitBar: FC<{ loading: boolean }> = ({ loading }) => {
             {t('billing_ending', 'ending')}{' '}
             <br className="hidden mobile:block" />
             <span className="text-textColor font-[600]">
-              {newDayjs(
-                checkout.checkout.recurring?.trial?.trialEnd * 1000
-              ).format('MMMM D, YYYY')}{' '}
+              {formatCalendar(
+                newDayjs(checkout.checkout.recurring?.trial?.trialEnd * 1000),
+                'longMonthDate',
+                system
+              )}{' '}
               —{' '}
             </span>
             <span className="text-textColor font-[600]">

@@ -5,6 +5,7 @@ import {
   cookieName,
   fallbackLng,
   languages,
+  rtlLanguages,
 } from '@gitroom/react/translation/i18n.config';
 import i18next from 'i18next';
 import useCookie from 'react-use-cookie';
@@ -28,6 +29,7 @@ const getCountryCodeForFlag = (languageCode: string) => {
   if (languageCode === 'ar') return 'SA';
   if (languageCode === 'zh') return 'CN';
   if (languageCode === 'he') return 'IL';
+  if (languageCode === 'fa') return 'IR';
   if (languageCode === 'ja') return 'JP';
   if (languageCode === 'ko') return 'KR';
   if (languageCode === 'vi') return 'VN';
@@ -72,9 +74,9 @@ export const ChangeLanguageComponent = () => {
     setCookie(language);
     i18next.changeLanguage(language);
     modals.closeCurrent();
-    const rtlLanguages = ['he', 'ar'];
     const dir = rtlLanguages.includes(language) ? 'rtl' : 'ltr';
     document.documentElement.setAttribute('dir', dir);
+    document.documentElement.setAttribute('lang', language);
   };
 
   // Function to get language name in its native script
