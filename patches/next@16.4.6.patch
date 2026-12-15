@@ -1,0 +1,24 @@
+diff --git a/dist/server/dev/hot-reloader-turbopack.js b/dist/server/dev/hot-reloader-turbopack.js
+index f1b23a225fd8f730876aa3b2e0ba0fc96380a87b..6ef75960a915f0442f6b7ac3373a93bbb397ae34 100644
+--- a/dist/server/dev/hot-reloader-turbopack.js
++++ b/dist/server/dev/hot-reloader-turbopack.js
+@@ -868,12 +868,17 @@ async function createHotReloaderTurbopack(opts, serverFields, distDir, resetFetc
+         const subscription = project.clientHmrEvents(id);
+         state.subscriptions.set(id, subscription);
+         // Baseline capture and subscription setup are not atomic, so the first
+-        // emission can be a real update. Ignore only the usual issues-only result.
++        // emission can be a real update. Ignore the usual issues-only result.
++        // Also ignore a first `restart`: on Next 16.4 a warm `.next/dev` restore
++        // answers every new subscription with one, and forwarding it reloads the
++        // page forever (vercel/next.js#100251). Later emissions still apply.
+         try {
+             const initial = await subscription.next();
+             if (!initial.done && initial.value.value.type !== 'issues') {
+                 (0, _utils2.processIssues)(state.clientIssues, key, initial.value, false, true);
+-                sendTurbopackMessage(initial.value.value);
++                if (initial.value.value.type !== 'restart') {
++                    sendTurbopackMessage(initial.value.value);
++                }
+             }
+             for await (const data of subscription){
+                 (0, _utils2.processIssues)(state.clientIssues, key, data, false, true);
