@@ -10,6 +10,7 @@ import { UserDetailDto } from '@gitroom/nestjs-libraries/dtos/users/user.details
 import { EmailNotificationsDto } from '@gitroom/nestjs-libraries/dtos/users/email-notifications.dto';
 import { TimezoneDto } from '@gitroom/nestjs-libraries/dtos/users/timezone.dto';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
+import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 
 @Injectable()
 export class UsersRepository {
@@ -372,6 +373,36 @@ export class UsersRepository {
       data: {
         [field]: new Date(),
       },
+    });
+  }
+
+  findByNovaUserId(novaUserId: string) {
+    return this._user.model.user.findFirst({
+      where: { novaUserId, deletedAt: null },
+      select: { id: true, email: true },
+    });
+  }
+
+  createNovaUser(body: { novaUserId: string; email: string; name: string; superAdmin?: boolean }) {
+    return this._user.model.user.create({
+      data: {
+        email: body.email,
+        novaUserId: body.novaUserId,
+        name: body.name,
+        isSuperAdmin: body.superAdmin === true,
+        activated: true,
+        providerName: Provider.LOCAL,
+        password: AuthService.hashPassword(makeSecureId(32)),
+        timezone: 0,
+      },
+      select: { id: true, email: true },
+    });
+  }
+
+  setNovaSuperAdmin(novaUserId: string, isSuperAdmin: boolean) {
+    return this._user.model.user.updateMany({
+      where: { novaUserId, deletedAt: null },
+      data: { isSuperAdmin },
     });
   }
 

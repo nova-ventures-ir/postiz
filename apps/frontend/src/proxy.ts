@@ -68,6 +68,14 @@ export async function proxy(request: NextRequest) {
     return topResponse;
   }
 
+  // Panel iframe: the one-time sign-in page, and the page shown when it ends.
+  if (
+    nextUrl.pathname.startsWith('/embed/sso') ||
+    nextUrl.pathname.startsWith('/embed/ended')
+  ) {
+    return topResponse;
+  }
+
   // If the URL is logout, delete the cookie and redirect to login
   if (nextUrl.href.indexOf('/auth/logout') > -1) {
     const response = NextResponse.redirect(
@@ -82,6 +90,11 @@ export async function proxy(request: NextRequest) {
             sameSite: false,
           }
         : {}),
+      maxAge: -1,
+      domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+    });
+    response.cookies.set('embedded', '', {
+      path: '/',
       maxAge: -1,
       domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
     });

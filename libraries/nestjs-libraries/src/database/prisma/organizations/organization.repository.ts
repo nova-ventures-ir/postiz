@@ -734,4 +734,77 @@ export class OrganizationRepository {
       },
     });
   }
+
+  findByNovaOrganizationId(novaOrganizationId: string) {
+    return this._organization.model.organization.findFirst({
+      where: { novaOrganizationId },
+      select: { id: true, name: true, deletedAt: true },
+    });
+  }
+
+  createNovaOrganization(body: {
+    novaOrganizationId: string;
+    name: string;
+    active: boolean;
+  }) {
+    return this._organization.model.organization.create({
+      data: {
+        name: body.name,
+        novaOrganizationId: body.novaOrganizationId,
+        apiKey: AuthService.fixedEncryption(makeSecureId(20)),
+        allowTrial: false,
+        isTrailing: false,
+        deletedAt: body.active ? null : new Date(),
+      },
+      select: { id: true },
+    });
+  }
+
+  updateNovaOrganization(
+    id: string,
+    body: { name: string; active: boolean }
+  ) {
+    return this._organization.model.organization.update({
+      where: { id },
+      data: {
+        name: body.name,
+        deletedAt: body.active ? null : new Date(),
+      },
+      select: { id: true },
+    });
+  }
+
+  upsertNovaMember(orgId: string, userId: string, role: Role) {
+    return this._userOrg.model.userOrganization.upsert({
+      where: {
+        userId_organizationId: { userId, organizationId: orgId },
+      },
+      create: {
+        userId,
+        organizationId: orgId,
+        role,
+        disabled: false,
+      },
+      update: { role, disabled: false },
+    });
+  }
+
+  removeNovaMember(orgId: string, userId: string) {
+    return this._userOrg.model.userOrganization.deleteMany({
+      where: { organizationId: orgId, userId },
+    });
+  }
+
+  activeNovaMember(orgId: string, userId: string) {
+    return this._userOrg.model.userOrganization.findFirst({
+      where: {
+        organizationId: orgId,
+        userId,
+        disabled: false,
+        organization: { deletedAt: null },
+        user: { deletedAt: null, activated: true },
+      },
+      include: { user: true },
+    });
+  }
 }

@@ -1,6 +1,14 @@
 // @ts-check
 import { withSentryConfig } from '@sentry/nextjs';
 
+function frameAncestors() {
+  const extra = String(process.env.POSTIZ_FRAME_ANCESTORS || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => /^https?:\/\/[^/\s;]+$/.test(item));
+  return `frame-ancestors 'self'${extra.length ? ` ${extra.join(' ')}` : ''}`;
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
@@ -8,6 +16,13 @@ const nextConfig = {
   },
   // Document-Policy header for browser profiling
   async headers() {
+    const ancestors = frameAncestors();
+    const frameHeaders = [
+      { key: 'Content-Security-Policy', value: ancestors },
+      ...(ancestors === "frame-ancestors 'self'"
+        ? [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }]
+        : []),
+    ];
     return [
       {
         source: '/:path*',
@@ -18,20 +33,12 @@ const nextConfig = {
           },
         ],
       },
-      // No other site can frame the app: a hidden frame would let it trick a
-      // signed-in user into a click (approving an OAuth app, inviting a member)
+      // No other site can frame the app unless POSTIZ_FRAME_ANCESTORS names
+      // the panel origins. A hidden frame would let it trick a signed-in user
+      // into a click (approving an OAuth app, inviting a member).
       {
         source: '/:path((?!modal/[^/]+/all/?$).*)',
-        headers: [
-          {
-            key: 'Content-Security-Policy',
-            value: "frame-ancestors 'self'",
-          },
-          {
-            key: 'X-Frame-Options',
-            value: 'SAMEORIGIN',
-          },
-        ],
+        headers: frameHeaders,
       },
       // except the payload wizard, which the public API docs embed (cloud and
       // local installs alike). Its "schedule" only shows the request body, it

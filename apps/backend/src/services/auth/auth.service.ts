@@ -463,4 +463,9 @@ export class AuthService {
     // as long as the auth cookie lives
     return AuthChecker.signJWT(payload, { expiresIn: '365d' });
   }
+
+  // A copy, so signing a provisioned user does not clear the stored password.
+  sessionFor(user: User) {
+    return this.jwt({ ...user });
+  }
 }

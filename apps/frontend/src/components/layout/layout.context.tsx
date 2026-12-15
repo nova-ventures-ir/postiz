@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useCallback } from 'react';
+import { ReactNode, useCallback, useEffect } from 'react';
 import { FetchWrapperComponent } from '@gitroom/helpers/utils/custom.fetch';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useDecisionModal } from '@gitroom/frontend/components/layout/new-modal';
@@ -13,6 +13,16 @@ export default function LayoutContext(params: { children: ReactNode }) {
   }
   return <></>;
 }
+function signedOutLocation() {
+  if (
+    typeof document !== 'undefined' &&
+    document.cookie.split(';').some((part) => part.trim().startsWith('embedded=1'))
+  ) {
+    return '/embed/ended';
+  }
+  return '/';
+}
+
 export function setCookie(cname: string, cvalue: string, exdays: number) {
   if (typeof document === 'undefined') {
     return;
@@ -26,6 +36,16 @@ function LayoutContextInner(params: { children: ReactNode }) {
   const returnUrl = useReturnUrl();
   const { backendUrl, isGeneral, isSecured } = useVariables();
   const decision = useDecisionModal();
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data as { source?: string; type?: string } | null;
+      if (data?.source !== 'postiz-embed' || data.type !== 'channel-connected') return;
+      window.location.reload();
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
   const afterRequest = useCallback(
     async (url: string, options: RequestInit, response: Response) => {
       if (
@@ -54,10 +74,12 @@ function LayoutContextInner(params: { children: ReactNode }) {
         setCookie('impersonate', impersonate, 365);
       }
       if (logout && !isSecured) {
+        const next = signedOutLocation();
         setCookie('auth', '', -10);
         setCookie('showorg', '', -10);
         setCookie('impersonate', '', -10);
-        window.location.href = '/';
+        setCookie('embedded', '', -10);
+        window.location.href = next;
         return true;
       }
       const reloadOrOnboarding =
@@ -89,12 +111,14 @@ function LayoutContextInner(params: { children: ReactNode }) {
       }
 
       if (response.status === 401 || response?.headers?.get('logout')) {
+        const next = signedOutLocation();
         if (!isSecured) {
           setCookie('auth', '', -10);
           setCookie('showorg', '', -10);
           setCookie('impersonate', '', -10);
+          setCookie('embedded', '', -10);
         }
-        window.location.href = '/';
+        window.location.href = next;
       }
       if (response.status === 406) {
         if (
