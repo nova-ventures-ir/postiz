@@ -11,6 +11,8 @@ datasource db {
 model Organization {
   id                  String               @id @default(uuid())
   name                String
+  // Set when a Nova panel provisioned this organization. Empty for a normal signup.
+  novaOrganizationId  String?              @unique
   description         String?
   apiKey              String?
   paymentId           String?
@@ -38,6 +40,7 @@ model Organization {
   post                Post[]               @relation("organization")
   submittedPost       Post[]               @relation("submittedForOrg")
   sets                Sets[]
+  rotations           Rotation[]
   signatures          Signatures[]
   subscription        Subscription?
   tags                Tags[]
@@ -84,6 +87,8 @@ model TagsPosts {
 model User {
   id                    String               @id @default(uuid())
   email                 String
+  // Set when a Nova panel provisioned this user. Empty for a normal signup.
+  novaUserId            String?              @unique
   password              String?
   providerName          Provider
   name                  String?
@@ -793,6 +798,52 @@ model AutoPost {
   organization    Organization @relation(fields: [organizationId], references: [id])
 
   @@index([deletedAt])
+}
+
+model Rotation {
+  id             String         @id @default(uuid())
+  organizationId String
+  name           String
+  active         Boolean        @default(false)
+  integrations   String
+  days           Int[]
+  times          String[]
+  timezoneName   String
+  lastItemId     String?
+  deletedAt      DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  items          RotationItem[]
+  runs           RotationRun[]
+
+  @@index([organizationId])
+  @@index([deletedAt])
+}
+
+model RotationItem {
+  id         String    @id @default(uuid())
+  rotationId String
+  position   Int
+  content    String
+  image      String?
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  rotation   Rotation  @relation(fields: [rotationId], references: [id])
+
+  @@index([rotationId, position])
+}
+
+model RotationRun {
+  id         String   @id @default(uuid())
+  rotationId String
+  slot       DateTime
+  itemId     String
+  createdAt  DateTime @default(now())
+  rotation   Rotation @relation(fields: [rotationId], references: [id])
+
+  @@unique([rotationId, slot])
 }
 
 model Sets {
@@ -1919,6 +1970,7 @@ enum CreationMethod {
   API
   AUTOPOST
   CLI
+  ROTATION
 }
 
 enum AutomationRunStatus {
