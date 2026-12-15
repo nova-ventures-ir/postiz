@@ -128,7 +128,7 @@ services:
     image: temporalio/ui:2.34.0
     environment:
       - TEMPORAL_ADDRESS=temporal:7233
-      - TEMPORAL_CORS_ORIGINS=http://127.0.0.1:3000
+      - TEMPORAL_CORS_ORIGINS=http://127.0.0.1:3100
     networks:
       - temporal-network
     ports:

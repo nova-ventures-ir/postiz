@@ -3,6 +3,8 @@
 # compiled output
 dist
 tmp
+/uploads
+apps/backend/undefined
 /out-tsc
 .env
 .apple

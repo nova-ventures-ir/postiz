@@ -8,7 +8,7 @@
 			"extensions": []
 		}
 	},
-	"forwardPorts": ["4200:4200", "3000:3000"],
+	"forwardPorts": ["4007:4007", "3100:3100"],
 	"mounts": ["source=/apps,destination=/apps/dist/,type=bind,consistency=cached"]
 }
 
