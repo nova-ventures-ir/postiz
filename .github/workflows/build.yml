@@ -1,54 +1,152 @@
----
-name: Build
+name: Publish and deploy Nova Postiz
 
 on:
   push:
-  merge_group:
+    branches: [dev]
+  workflow_dispatch:
   pull_request:
+    branches: [dev]
+
+permissions: {}
+
+concurrency:
+  group: nova-postiz-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build:
-    # private copies may run on a runner of their own; public ones and forks never do
-    runs-on: ${{ github.event.repository.private && vars.RUNNER || 'ubuntu-latest' }}
-
-    strategy:
-      matrix:
-        node-version: ['22.12.0']
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 0
-
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+          persist-credentials: false
+      - run: docker build --target build -f Dockerfile.nova .
+  publish:
+    if: github.repository == 'nova-ventures-ir/postiz' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          node-version: ${{ matrix.node-version }}
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v2
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
         with:
-          version: 10
-          run_install: false
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        id: image
+        with:
+          context: .
+          file: Dockerfile.nova
+          build-args: NEXT_PUBLIC_VERSION=${{ github.sha }}
+          platforms: linux/amd64
+          push: true
+          cache-from: type=gha,scope=nova-postiz-amd64
+          cache-to: type=gha,scope=nova-postiz-amd64,mode=max,ignore-error=true
+          tags: ghcr.io/nova-ventures-ir/nova-postiz:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/nova-ventures-ir/postiz
+            org.opencontainers.image.revision=${{ github.sha }}
 
-      - name: Get pnpm store directory
+  mirror:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: postiz-registry
+    permissions:
+      packages: read
+    steps:
+      - name: Publish the verified image to Zot
+        env:
+          IMAGE_DIGEST: ${{ needs.publish.outputs.digest }}
+          RELEASE_SHA: ${{ github.sha }}
+          GHCR_PASSWORD: ${{ github.token }}
+          ZOT_PASSWORD: ${{ secrets.ZOT_REGISTRY_PASSWORD }}
         shell: bash
         run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+          set -euo pipefail
+          umask 077
+          tool="$RUNNER_TEMP/regctl"
+          curl -fsSL --retry 2 -o "$tool" https://github.com/regclient/regclient/releases/download/v0.11.7/regctl-linux-amd64
+          echo "3737fbbdd791e04e7a831640b681f3397a376498e80e2ad9b1b2d27296f239bc  $tool" | sha256sum -c -
+          chmod 700 "$tool"
+          export REGCTL_CONFIG="$RUNNER_TEMP/zot-regctl.json"
+          printf '%s' "$GHCR_PASSWORD" | "$tool" registry login ghcr.io -u "$GITHUB_ACTOR" --pass-stdin
+          printf '%s' "$ZOT_PASSWORD" | "$tool" registry login registry.novaventures.ir -u postiz-ci --pass-stdin
+          "$tool" registry set registry.novaventures.ir --blob-chunk 4194304 --blob-max 4194304
+          target="registry.novaventures.ir/nova/postiz:$RELEASE_SHA"
+          SECONDS=0
+          "$tool" image copy "ghcr.io/nova-ventures-ir/nova-postiz@$IMAGE_DIGEST" "$target"
+          test "$("$tool" image digest "$target")" = "$IMAGE_DIGEST"
+          echo "Zot copy time: ${SECONDS}s"
+          echo "Zot image digest verified: $IMAGE_DIGEST"
 
-#      - name: Setup pnpm cache
-#        uses: actions/cache@v4
-#        with:
-#          path: |
-#            ${{ env.STORE_PATH }}
-#            ${{ github.workspace }}/.next/cache
-#          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx') }}
-#          restore-keys: |
-#            ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}-
+  update-gitops:
+    needs: [publish, mirror]
+    if: vars.POSTIZ_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: postiz-release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: nova-ventures-ir/nova-gitops
+          ref: main
+          ssh-key: ${{ secrets.POSTIZ_GITOPS_DEPLOY_KEY }}
+      - name: Pin the published image in GitOps
+        env:
+          IMAGE_DIGEST: ${{ needs.publish.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r latest_commit _ < <(git ls-remote --exit-code https://github.com/nova-ventures-ir/postiz.git refs/heads/dev)
+          if [[ "$latest_commit" != "$GITHUB_SHA" ]]; then
+            echo 'A newer Postiz commit is on dev. Skipping deployment of this image.'
+            exit 0
+          fi
 
-      - name: Install dependencies
-        run: pnpm install
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
 
-      - name: Build
-        run: pnpm run build
+          sha = os.environ['GITHUB_SHA']
+          digest = os.environ['IMAGE_DIGEST']
+          if not re.fullmatch(r'[0-9a-f]{40}', sha) or not re.fullmatch(r'sha256:[0-9a-f]{64}', digest):
+              raise SystemExit('Invalid Postiz source SHA or image digest')
+
+          repository = 'registry.novaventures.ir/nova/postiz'
+          path = Path('platform/postiz/kustomization.yaml')
+          text = path.read_text()
+          updated, n = re.subn(r'(?m)^    digest: sha256:[a-f0-9]{64}$', '    digest: ' + digest, text)
+          if n != 1 or f'newName: {repository}\n' not in text:
+              raise SystemExit('Unexpected Postiz image configuration')
+          path.write_text(updated)
+          PY
+
+          git add platform/postiz/kustomization.yaml
+          if git diff --cached --quiet; then
+            echo 'GitOps already pins this Postiz image.'
+            exit 0
+          fi
+          git -c user.name=nova-ci -c user.email=nova-ci@users.noreply.github.com \
+            commit -m "ci: deploy Postiz ${GITHUB_SHA:0:12}"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            if (( attempt < 3 )); then
+              git pull --rebase origin main
+            fi
+          done
+          exit 1
