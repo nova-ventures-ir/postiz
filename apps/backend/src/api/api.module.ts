@@ -37,6 +37,7 @@ import { AutomationsController } from '@gitroom/backend/api/routes/automations.c
 import { SignatureController } from '@gitroom/backend/api/routes/signature.controller';
 import { AutopostController } from '@gitroom/backend/api/routes/autopost.controller';
 import { SetsController } from '@gitroom/backend/api/routes/sets.controller';
+import { RotationsController } from '@gitroom/backend/api/routes/rotations.controller';
 import { ThirdPartyController } from '@gitroom/backend/api/routes/third-party.controller';
 import { MonitorController } from '@gitroom/backend/api/routes/monitor.controller';
 import { NoAuthIntegrationsController } from '@gitroom/backend/api/routes/no.auth.integrations.controller';
@@ -57,6 +58,12 @@ import { FarcasterProvider } from '@gitroom/backend/services/auth/providers/farc
 import { WalletProvider } from '@gitroom/backend/services/auth/providers/wallet.provider';
 import { OauthProvider } from '@gitroom/backend/services/auth/providers/oauth.provider';
 import { StripeController } from '@gitroom/backend/api/routes/stripe.controller';
+import {
+  PlatformController,
+  PlatformTokenGuard,
+} from '@gitroom/backend/api/routes/platform.controller';
+import { EmbedSsoController } from '@gitroom/backend/api/routes/embed.sso.controller';
+import { EmbedPlatformService } from '@gitroom/backend/services/embed/embed.platform.service';
 
 const authenticatedController = [
   UsersController,
@@ -74,6 +81,7 @@ const authenticatedController = [
   SignatureController,
   AutopostController,
   SetsController,
+  RotationsController,
   ThirdPartyController,
   OAuthAppController,
   ApprovedAppsController,
@@ -89,12 +97,16 @@ const authenticatedController = [
         OAuthController,
         MediaWidgetController,
         ClippingWidgetController,
+        PlatformController,
+        EmbedSsoController,
       ]
     : [
         RootController,
         PaymentController,
         StripeController,
         AuthController,
+        PlatformController,
+        EmbedSsoController,
         PublicController,
         MonitorController,
         EnterpriseController,
@@ -106,6 +118,8 @@ const authenticatedController = [
       ],
   providers: [
     AuthService,
+    EmbedPlatformService,
+    PlatformTokenGuard,
     StripeService,
     PaymentService,
     PaymentProviderManager,

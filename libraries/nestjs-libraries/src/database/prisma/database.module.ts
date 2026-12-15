@@ -47,6 +47,8 @@ import { AutopostRepository } from '@gitroom/nestjs-libraries/database/prisma/au
 import { AutopostService } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.service';
 import { SetsService } from '@gitroom/nestjs-libraries/database/prisma/sets/sets.service';
 import { SetsRepository } from '@gitroom/nestjs-libraries/database/prisma/sets/sets.repository';
+import { RotationService } from '@gitroom/nestjs-libraries/database/prisma/rotations/rotation.service';
+import { RotationRepository } from '@gitroom/nestjs-libraries/database/prisma/rotations/rotation.repository';
 import { ThirdPartyRepository } from '@gitroom/nestjs-libraries/database/prisma/third-party/third-party.repository';
 import { ThirdPartyService } from '@gitroom/nestjs-libraries/database/prisma/third-party/third-party.service';
 import { VideoManager } from '@gitroom/nestjs-libraries/videos/video.manager';
@@ -118,6 +120,8 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
     ShortLinkService,
     SetsService,
     SetsRepository,
+    RotationService,
+    RotationRepository,
     ThirdPartyRepository,
     ThirdPartyService,
     OAuthRepository,
