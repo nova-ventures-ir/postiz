@@ -61,6 +61,7 @@ describe('embed platform against Postgres and Redis', () => {
     const organizations = new OrganizationRepository(
       wrapped as never,
       wrapped as never,
+      wrapped as never,
       wrapped as never
     );
     const users = new UsersRepository(wrapped as never, wrapped as never);
