@@ -58,6 +58,33 @@ jobs:
             org.opencontainers.image.source=https://github.com/nova-ventures-ir/postiz
             org.opencontainers.image.revision=${{ github.sha }}
 
+  cache-temporal:
+    if: github.repository == 'nova-ventures-ir/postiz' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: postiz-registry
+    steps:
+      - name: Cache the pinned Temporal dependency in Zot
+        env:
+          ZOT_PASSWORD: ${{ secrets.ZOT_REGISTRY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          tool="$RUNNER_TEMP/regctl"
+          curl -fsSL --retry 2 -o "$tool" https://github.com/regclient/regclient/releases/download/v0.11.7/regctl-linux-amd64
+          echo "3737fbbdd791e04e7a831640b681f3397a376498e80e2ad9b1b2d27296f239bc  $tool" | sha256sum -c -
+          chmod 700 "$tool"
+          export REGCTL_CONFIG="$RUNNER_TEMP/zot-regctl.json"
+          printf '%s' "$ZOT_PASSWORD" | "$tool" registry login registry.novaventures.ir -u postiz-ci --pass-stdin
+          "$tool" registry set registry.novaventures.ir --blob-chunk 4194304 --blob-max 4194304
+          digest=sha256:e4c296d2b16d7607938e71182b9cc0936c90002ff63d97227f195625cf798ea3
+          target=registry.novaventures.ir/nova/postiz:temporal-1.28.1-amd64
+          if [[ "$("$tool" image digest "$target" 2>/dev/null || true)" != "$digest" ]]; then
+            "$tool" image copy "docker.io/temporalio/auto-setup@$digest" "$target"
+          fi
+          test "$("$tool" image digest "$target")" = "$digest"
+
   mirror:
     needs: publish
     runs-on: ubuntu-latest
@@ -92,7 +119,7 @@ jobs:
           echo "Zot image digest verified: $IMAGE_DIGEST"
 
   update-gitops:
-    needs: [publish, mirror]
+    needs: [publish, mirror, cache-temporal]
     if: vars.POSTIZ_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
