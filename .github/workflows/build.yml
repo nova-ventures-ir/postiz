@@ -63,6 +63,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: postiz-registry
+    env:
+      # Avoid HTTP/2 stream resets during long registry uploads.
+      GODEBUG: http2client=0
     steps:
       - name: Cache the pinned Temporal dependency in Zot
         env:
@@ -90,6 +93,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: postiz-registry
+    env:
+      # Avoid HTTP/2 stream resets during long registry uploads.
+      GODEBUG: http2client=0
     permissions:
       packages: read
     steps:
@@ -113,8 +119,17 @@ jobs:
           "$tool" registry set registry.novaventures.ir --blob-chunk 4194304 --blob-max 4194304
           target="registry.novaventures.ir/nova/postiz:$RELEASE_SHA"
           SECONDS=0
-          "$tool" image copy "ghcr.io/nova-ventures-ir/nova-postiz@$IMAGE_DIGEST" "$target"
-          test "$("$tool" image digest "$target")" = "$IMAGE_DIGEST"
+          for attempt in 1 2 3; do
+            if "$tool" image copy "ghcr.io/nova-ventures-ir/nova-postiz@$IMAGE_DIGEST" "$target" &&
+               [[ "$("$tool" image digest "$target")" == "$IMAGE_DIGEST" ]]; then
+              break
+            fi
+            if (( attempt == 3 )); then
+              echo 'Registry copy or digest verification failed after three attempts.' >&2
+              exit 1
+            fi
+            sleep "$((attempt * 20))"
+          done
           echo "Zot copy time: ${SECONDS}s"
           echo "Zot image digest verified: $IMAGE_DIGEST"
 
