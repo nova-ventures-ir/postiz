@@ -70,6 +70,10 @@ export class EmbedPlatformService {
   }
 
   async ensureUser(body: { novaUserId: string; name: string; superAdmin?: boolean }) {
+    // A staging panel admin may manage its workspace, never the entire instance.
+    if (process.env.POSTIZ_PLATFORM_WORKSPACE_ONLY === 'true') {
+      body = { ...body, superAdmin: false };
+    }
     const email = agentEmail(body.novaUserId);
     const name = body.name.trim() || 'Agent';
     const existing = await this._usersRepository.findByNovaUserId(body.novaUserId);
@@ -99,7 +103,9 @@ export class EmbedPlatformService {
   }
 
   async setSuperAdmin(novaUserId: string, superAdmin: boolean) {
-    await this._usersRepository.setNovaSuperAdmin(novaUserId, superAdmin);
+    const enabled = superAdmin && process.env.POSTIZ_PLATFORM_WORKSPACE_ONLY !== 'true';
+    await this._usersRepository.setNovaSuperAdmin(novaUserId, enabled);
+    return enabled;
   }
 
   async upsertMember(organizationId: string, userId: string, role: Role) {

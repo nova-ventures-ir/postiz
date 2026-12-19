@@ -85,6 +85,7 @@ function createService() {
     }),
   };
   const usersRepository = {
+    setNovaSuperAdmin: jest.fn(),
     findByNovaUserId: jest.fn(async (novaUserId: string) => {
       return [...users.values()].find((item) => item.novaUserId === novaUserId) ?? null;
     }),
@@ -157,6 +158,21 @@ describe('embed platform sign-in', () => {
   afterAll(() => {
     process.env.FRONTEND_URL = previousFrontend;
     process.env.POSTIZ_PLATFORM_TOKEN = previousToken;
+  });
+
+  it('keeps staging panel administrators scoped to workspaces', async () => {
+    const previous = process.env.POSTIZ_PLATFORM_WORKSPACE_ONLY;
+    process.env.POSTIZ_PLATFORM_WORKSPACE_ONLY = 'true';
+    try {
+      const { service, usersRepository } = createService();
+      await service.ensureUser({ novaUserId: 'staff', name: 'Staff', superAdmin: true });
+      expect(usersRepository.createNovaUser).toHaveBeenCalledWith(expect.objectContaining({ superAdmin: false }));
+      expect(await service.setSuperAdmin('staff', true)).toBe(false);
+      expect(usersRepository.setNovaSuperAdmin).toHaveBeenCalledWith('staff', false);
+    } finally {
+      if (previous === undefined) delete process.env.POSTIZ_PLATFORM_WORKSPACE_ONLY;
+      else process.env.POSTIZ_PLATFORM_WORKSPACE_ONLY = previous;
+    }
   });
 
   it('provisions one organization and user, then signs that user in once', async () => {

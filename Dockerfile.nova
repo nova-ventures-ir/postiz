@@ -12,6 +12,7 @@ RUN for suite in bale embed calendar rotation; do \
       pnpm exec jest --config apps/backend/jest.$suite.config.js --runInBand || exit 1; \
     done
 ARG NEXT_PUBLIC_VERSION
+ENV POSTIZ_FRAME_ANCESTORS=https://stg-panel.mydentica.ir
 ENV STORAGE_PROVIDER=local NEXT_PUBLIC_VERSION=$NEXT_PUBLIC_VERSION NEXT_PUBLIC_BACKEND_URL=https://postiz.novaventures.ir/api NEXT_PUBLIC_UPLOAD_DIRECTORY=/uploads
 RUN NODE_OPTIONS="--max-old-space-size=4608" pnpm run build \
     && rm -rf apps/frontend/.next/cache node_modules/.cache

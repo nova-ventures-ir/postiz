@@ -1,6 +1,6 @@
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Role, ShortLinkPreference, SubscriptionTier } from '@prisma/client';
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
@@ -792,7 +792,16 @@ export class OrganizationRepository {
     });
   }
 
-  upsertNovaMember(orgId: string, userId: string, role: Role) {
+  async upsertNovaMember(orgId: string, userId: string, role: Role) {
+    const [org, user] = await Promise.all([
+      this._organization.model.organization.findFirst({
+        where: { id: orgId, novaOrganizationId: { not: null } }, select: { id: true },
+      }),
+      this._user.model.user.findFirst({
+        where: { id: userId, novaUserId: { not: null } }, select: { id: true },
+      }),
+    ]);
+    if (!org || !user) throw new NotFoundException('Unknown platform member or organization');
     return this._userOrg.model.userOrganization.upsert({
       where: {
         userId_organizationId: { userId, organizationId: orgId },
@@ -809,7 +818,11 @@ export class OrganizationRepository {
 
   removeNovaMember(orgId: string, userId: string) {
     return this._userOrg.model.userOrganization.deleteMany({
-      where: { organizationId: orgId, userId },
+      where: {
+        organizationId: orgId, userId,
+        organization: { novaOrganizationId: { not: null } },
+        user: { novaUserId: { not: null } },
+      },
     });
   }
 
@@ -819,8 +832,8 @@ export class OrganizationRepository {
         organizationId: orgId,
         userId,
         disabled: false,
-        organization: { deletedAt: null },
-        user: { deletedAt: null, activated: true },
+        organization: { deletedAt: null, novaOrganizationId: { not: null } },
+        user: { deletedAt: null, activated: true, novaUserId: { not: null } },
       },
       include: { user: true },
     });

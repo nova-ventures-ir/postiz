@@ -68,8 +68,8 @@ export class PlatformController {
     @Param('novaUserId') novaUserId: string,
     @Body() body: SetEmbedSuperAdminDto
   ) {
-    await this._embedPlatformService.setSuperAdmin(novaUserId, body.superAdmin);
-    return { superAdmin: body.superAdmin };
+    const superAdmin = await this._embedPlatformService.setSuperAdmin(novaUserId, body.superAdmin);
+    return { superAdmin };
   }
 
   @Post('/organizations/:id/members')

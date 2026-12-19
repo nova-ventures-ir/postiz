@@ -11,7 +11,7 @@ const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function ended(request: NextRequest) {
-  return NextResponse.redirect(new URL('/embed/ended', request.url), 303);
+  return NextResponse.redirect(new URL('/embed/ended', process.env.FRONTEND_URL || request.url), 303);
 }
 
 export async function GET(request: NextRequest) {
@@ -54,8 +54,8 @@ export async function POST(request: NextRequest) {
   const body = (await consumed.json()) as { jwt?: string };
   if (!body.jwt) return ended(request);
 
-  const destination = NextResponse.redirect(new URL(redirect, request.url), 303);
   const frontend = process.env.FRONTEND_URL || request.nextUrl.origin;
+  const destination = NextResponse.redirect(new URL(redirect, frontend), 303);
   const secured = process.env.NOT_SECURED !== 'true';
   for (const cookie of [
     ...embedSessionCookies({
