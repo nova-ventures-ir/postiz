@@ -1,17 +1,27 @@
 import { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
+import {
+  cardsFromRows,
+  RotationMessage,
+  SourcePostRow,
+} from '@gitroom/nestjs-libraries/database/prisma/rotations/rotation.posts';
 
 export type RotationItemInput = {
   id?: string;
   content: string;
   image?: string | null;
+  messages?: string | null;
+  sourcePostId?: string | null;
+  sourceGroup?: string | null;
 };
 
 const liveItems = {
   where: { deletedAt: null as Date | null },
   orderBy: { position: 'asc' as const },
 };
+
+const pageSize = 20;
 
 @Injectable()
 export class RotationRepository {
@@ -136,25 +146,24 @@ export class RotationRepository {
       const row = item.id
         ? existing.find((current) => current.id === item.id)
         : undefined;
+      const data = {
+        content: item.content,
+        image: item.image ?? null,
+        messages: item.messages ?? null,
+        sourcePostId: item.sourcePostId ?? null,
+        sourceGroup: item.sourceGroup ?? null,
+        position,
+      };
       if (row) {
         kept.add(row.id);
         await this._prisma.rotationItem.update({
           where: { id: row.id },
-          data: {
-            content: item.content,
-            position,
-            ...(item.image !== undefined ? { image: item.image } : {}),
-          },
+          data,
         });
         continue;
       }
       const created = await this._prisma.rotationItem.create({
-        data: {
-          rotationId,
-          position,
-          content: item.content,
-          image: item.image ?? null,
-        },
+        data: { rotationId, ...data },
       });
       kept.add(created.id);
     }
@@ -170,7 +179,7 @@ export class RotationRepository {
     return null;
   }
 
-  async addItem(rotationId: string, content: string, image?: string | null) {
+  async addItem(rotationId: string, item: RotationItemInput) {
     const last = await this._prisma.rotationItem.findFirst({
       where: { rotationId, deletedAt: null },
       orderBy: { position: 'desc' },
@@ -178,17 +187,26 @@ export class RotationRepository {
     return this._prisma.rotationItem.create({
       data: {
         rotationId,
-        content,
-        image: image ?? null,
+        content: item.content,
+        image: item.image ?? null,
+        messages: item.messages ?? null,
+        sourcePostId: item.sourcePostId ?? null,
+        sourceGroup: item.sourceGroup ?? null,
         position: (last?.position ?? -1) + 1,
       },
     });
   }
 
-  updateItem(id: string, content: string, image?: string | null) {
+  updateItem(id: string, item: RotationItemInput) {
     return this._prisma.rotationItem.update({
       where: { id },
-      data: { content, ...(image !== undefined ? { image } : {}) },
+      data: {
+        content: item.content,
+        image: item.image ?? null,
+        messages: item.messages ?? null,
+        sourcePostId: item.sourcePostId ?? null,
+        sourceGroup: item.sourceGroup ?? null,
+      },
     });
   }
 
@@ -214,5 +232,121 @@ export class RotationRepository {
       });
     }
     return this.liveItems(rotationId);
+  }
+
+  sourcePost(organizationId: string, id: string) {
+    return this._prisma.post.findFirst({
+      where: {
+        id,
+        organizationId,
+        deletedAt: null,
+        parentPostId: null,
+      },
+    });
+  }
+
+  async thread(organizationId: string, postId: string): Promise<RotationMessage[] | null> {
+    const root = await this.sourcePost(organizationId, postId);
+    if (!root) {
+      return null;
+    }
+    const messages: RotationMessage[] = [];
+    let current: { id: string; content: string; image: string | null; delay: number } | null =
+      root;
+    const seen = new Set<string>();
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      messages.push({
+        content: current.content,
+        image: current.image,
+        delay: current.delay || 0,
+      });
+      current = await this._prisma.post.findFirst({
+        where: {
+          organizationId,
+          parentPostId: current.id,
+          deletedAt: null,
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+    }
+    return messages;
+  }
+
+  async listSourcePosts(
+    organizationId: string,
+    cursor: number,
+    query: string,
+    exclude: string[]
+  ) {
+    const like = query.replace(/[\\%_]/g, '\\$&');
+    const where = {
+      organizationId,
+      deletedAt: null as Date | null,
+      parentPostId: null as string | null,
+      ...(exclude.length ? { group: { notIn: exclude } } : {}),
+      ...(like
+        ? { content: { contains: like, mode: 'insensitive' as const } }
+        : {}),
+      integration: {
+        deletedAt: null as Date | null,
+        organizationId,
+      },
+    };
+    const grouped = await this._prisma.post.groupBy({
+      by: ['group'],
+      where,
+      _max: { createdAt: true },
+      orderBy: { _max: { createdAt: 'desc' } },
+      skip: cursor,
+      take: pageSize + 1,
+    });
+    const hasMore = grouped.length > pageSize;
+    const groupOrder = grouped.slice(0, pageSize).map((row) => row.group);
+    if (!groupOrder.length) {
+      return { posts: [], cursor, hasMore: false };
+    }
+    const rows = (await this._prisma.post.findMany({
+      where: {
+        organizationId,
+        deletedAt: null,
+        parentPostId: null,
+        group: { in: groupOrder },
+        integration: { deletedAt: null, organizationId },
+      },
+      select: {
+        id: true,
+        group: true,
+        content: true,
+        image: true,
+        publishDate: true,
+        createdAt: true,
+        state: true,
+        integration: {
+          select: {
+            id: true,
+            name: true,
+            providerIdentifier: true,
+            picture: true,
+          },
+        },
+      },
+    })) as SourcePostRow[];
+    const children = await this._prisma.post.findMany({
+      where: {
+        organizationId,
+        deletedAt: null,
+        parentPostId: { in: rows.map((row) => row.id) },
+      },
+      select: { parentPostId: true },
+    });
+    const threaded = new Set(
+      children.map((row) => row.parentPostId).filter((id): id is string => !!id)
+    );
+    return {
+      posts: cardsFromRows(rows, groupOrder, threaded),
+      cursor: cursor + groupOrder.length,
+      hasMore,
+    };
   }
 }

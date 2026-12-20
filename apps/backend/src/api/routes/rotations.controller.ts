@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Organization, User } from '@prisma/client';
@@ -16,6 +17,7 @@ import {
   RotationDto,
   RotationItemDto,
   RotationOrderDto,
+  RotationPostsQueryDto,
 } from '@gitroom/nestjs-libraries/dtos/rotations/rotation.dto';
 
 @ApiTags('Rotations')
@@ -26,6 +28,19 @@ export class RotationsController {
   @Get('/')
   getRotations(@GetOrgFromRequest() org: Organization) {
     return this._rotations.list(org.id);
+  }
+
+  @Get('/posts')
+  listPosts(
+    @GetOrgFromRequest() org: Organization,
+    @Query() query: RotationPostsQueryDto
+  ) {
+    return this._rotations.listPosts(
+      org.id,
+      query.cursor,
+      query.q,
+      query.exclude
+    );
   }
 
   @Post('/')

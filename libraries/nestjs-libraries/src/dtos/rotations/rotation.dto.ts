@@ -25,14 +25,9 @@ export class RotationItemDto {
   @IsString()
   id?: string;
 
-  @IsString()
-  @IsDefined()
-  @MinLength(1)
-  content: string;
-
   @IsOptional()
   @IsString()
-  image?: string;
+  sourcePostId?: string;
 }
 
 export class RotationDto {
@@ -80,4 +75,20 @@ export class RotationOrderDto {
   @ArrayMinSize(1)
   @IsString({ each: true })
   ids: string[];
+}
+
+export class RotationPostsQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  cursor?: number;
+
+  @IsOptional()
+  @IsString()
+  q?: string;
+
+  @IsOptional()
+  @IsString()
+  exclude?: string;
 }

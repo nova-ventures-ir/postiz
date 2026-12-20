@@ -822,17 +822,23 @@ model Rotation {
 }
 
 model RotationItem {
-  id         String    @id @default(uuid())
-  rotationId String
-  position   Int
-  content    String
-  image      String?
-  deletedAt  DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  rotation   Rotation  @relation(fields: [rotationId], references: [id])
+  id           String    @id @default(uuid())
+  rotationId   String
+  position     Int
+  content      String
+  image        String?
+  // Thread snapshot: [{ content, image, delay }]. Empty for a single message.
+  messages     String?
+  // The post this row was chosen from. Plain ids, so deleting the post keeps the snapshot.
+  sourcePostId String?
+  sourceGroup  String?
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  rotation     Rotation  @relation(fields: [rotationId], references: [id])
 
   @@index([rotationId, position])
+  @@index([sourceGroup])
 }
 
 model RotationRun {

@@ -19,10 +19,24 @@ import {
 } from '@gitroom/nestjs-libraries/database/prisma/rotations/rotation.repository';
 import { settingsForProvider } from '@gitroom/nestjs-libraries/database/prisma/rotations/rotation.providers';
 import {
+  parseMessages,
+  RotationMessage,
+} from '@gitroom/nestjs-libraries/database/prisma/rotations/rotation.posts';
+import {
   isIanaTimezone,
   nextItem,
   nextSlot,
 } from '@gitroom/nestjs-libraries/database/prisma/rotations/rotation.schedule';
+
+type StoredItem = {
+  id: string;
+  content: string;
+  image: string | null;
+  messages: string | null;
+  sourcePostId: string | null;
+  sourceGroup: string | null;
+  position: number;
+};
 
 @Injectable()
 export class RotationService {
@@ -35,7 +49,24 @@ export class RotationService {
 
   async list(orgId: string) {
     const rows = await this._rotations.list(orgId);
-    return rows.map((row) => this.present(row));
+    return Promise.all(rows.map((row) => this.present(orgId, row)));
+  }
+
+  listPosts(orgId: string, cursor = 0, query = '', exclude = '') {
+    const groups = [
+      ...new Set(
+        exclude
+          .split(',')
+          .map((group) => group.trim())
+          .filter(Boolean)
+      ),
+    ].slice(0, 200);
+    return this._rotations.listSourcePosts(
+      orgId,
+      Math.max(0, cursor || 0),
+      query.trim().slice(0, 100),
+      groups
+    );
   }
 
   async create(orgId: string, body: RotationDto, fallbackTimezone?: string | null) {
@@ -84,12 +115,19 @@ export class RotationService {
     await this.require(orgId, id);
     await this._rotations.setActive(orgId, id, active);
     await this.syncWorkflow(active, orgId, id, active);
-    return this.present(await this.require(orgId, id));
+    return this.present(orgId, await this.require(orgId, id));
   }
 
   async addItem(orgId: string, id: string, body: RotationItemDto) {
-    await this.require(orgId, id);
-    const item = await this._rotations.addItem(id, body.content, body.image);
+    const rotation = await this.require(orgId, id);
+    const snapshot = await this.snapshotNew(orgId, body.sourcePostId);
+    if (
+      snapshot.sourceGroup &&
+      rotation.items.some((item) => item.sourceGroup === snapshot.sourceGroup)
+    ) {
+      throw new BadRequestException('That post is already in the list');
+    }
+    const item = await this._rotations.addItem(id, snapshot);
     return this.item(item);
   }
 
@@ -100,10 +138,14 @@ export class RotationService {
     body: RotationItemDto
   ) {
     const rotation = await this.require(orgId, id);
-    if (!rotation.items.some((item) => item.id === itemId)) {
+    const current = rotation.items.find((item) => item.id === itemId);
+    if (!current) {
       throw new NotFoundException('Post not found');
     }
-    const item = await this._rotations.updateItem(itemId, body.content, body.image);
+    const snapshot = body.sourcePostId
+      ? await this.snapshotNew(orgId, body.sourcePostId)
+      : this.keep(current);
+    const item = await this._rotations.updateItem(itemId, snapshot);
     return this.item(item);
   }
 
@@ -177,7 +219,8 @@ export class RotationService {
       rotation.organizationId,
       this.integrationIds(rotation.integrations)
     );
-    if (channels.length) {
+    const messages = await this.messagesFor(rotation.organizationId, item);
+    if (channels.length && messages.length) {
       await this._postsService.createPost(
         rotation.organizationId,
         {
@@ -190,14 +233,12 @@ export class RotationService {
             group: makeId(10),
             integration: { id: integration.id },
             settings: settingsForProvider(integration.providerIdentifier) as any,
-            value: [
-              {
-                id: makeId(10),
-                delay: 0,
-                content: item.content,
-                image: this.images(item.image),
-              },
-            ],
+            value: messages.map((message) => ({
+              id: makeId(10),
+              delay: message.delay,
+              content: message.content,
+              image: this.images(message.image),
+            })),
           })),
         },
         'ROTATION'
@@ -217,13 +258,14 @@ export class RotationService {
       orgId,
       body.integrations.map((integration) => integration.id)
     );
-    if (id) {
-      const current = await this.require(orgId, id);
+    const current = id ? await this.require(orgId, id) : null;
+    if (current) {
       const known = new Set(current.items.map((item) => item.id));
       if (body.items.some((item) => item.id && !known.has(item.id))) {
         throw new BadRequestException('Post not found');
       }
     }
+    const items = await this.resolveItems(orgId, body.items, current?.items || []);
     const data = {
       name: body.name,
       active: body.active,
@@ -235,20 +277,98 @@ export class RotationService {
     const rotation = id
       ? await this._rotations.update(orgId, id, data)
       : await this._rotations.create(orgId, data);
-    const foreign = await this._rotations.replaceItems(
-      rotation.id,
-      body.items.map(
-        (item): RotationItemInput => ({
-          id: item.id,
-          content: item.content,
-          image: item.image,
-        })
-      )
-    );
+    const foreign = await this._rotations.replaceItems(rotation.id, items);
     if (foreign) {
       throw new BadRequestException('Post not found');
     }
-    return this.present(await this.require(orgId, rotation.id));
+    return this.present(orgId, await this.require(orgId, rotation.id));
+  }
+
+  private async resolveItems(
+    orgId: string,
+    items: RotationItemDto[],
+    existing: StoredItem[]
+  ) {
+    const resolved: RotationItemInput[] = [];
+    const groups = new Set<string>();
+    for (const item of items) {
+      const current = item.id
+        ? existing.find((row) => row.id === item.id)
+        : undefined;
+      const snapshot = item.sourcePostId
+        ? await this.snapshotNew(orgId, item.sourcePostId)
+        : current
+        ? await this.refresh(orgId, current)
+        : null;
+      if (!snapshot) {
+        throw new BadRequestException('Choose posts from your previous posts');
+      }
+      if (snapshot.sourceGroup) {
+        if (groups.has(snapshot.sourceGroup)) {
+          throw new BadRequestException('That post is already in the list');
+        }
+        groups.add(snapshot.sourceGroup);
+      }
+      resolved.push({ ...snapshot, id: item.id });
+    }
+    return resolved;
+  }
+
+  private async snapshotNew(orgId: string, sourcePostId?: string) {
+    if (!sourcePostId) {
+      throw new BadRequestException('Choose posts from your previous posts');
+    }
+    const snapshot = await this.snapshotFromPost(orgId, sourcePostId);
+    if (!snapshot) {
+      throw new BadRequestException('Post not found');
+    }
+    return snapshot;
+  }
+
+  private async refresh(orgId: string, current: StoredItem) {
+    if (!current.sourcePostId) {
+      return this.keep(current);
+    }
+    return (await this.snapshotFromPost(orgId, current.sourcePostId)) || this.keep(current);
+  }
+
+  private keep(current: StoredItem): RotationItemInput {
+    return {
+      content: current.content,
+      image: current.image,
+      messages: current.messages,
+      sourcePostId: current.sourcePostId,
+      sourceGroup: current.sourceGroup,
+    };
+  }
+
+  private async snapshotFromPost(orgId: string, sourcePostId: string) {
+    const post = await this._rotations.sourcePost(orgId, sourcePostId);
+    const messages = await this._rotations.thread(orgId, sourcePostId);
+    if (!post || !messages?.length) {
+      return null;
+    }
+    return {
+      content: post.content,
+      image: post.image,
+      messages: JSON.stringify(messages),
+      sourcePostId: post.id,
+      sourceGroup: post.group,
+    };
+  }
+
+  private async messagesFor(orgId: string, item: StoredItem) {
+    if (item.sourcePostId) {
+      const live = await this._rotations.thread(orgId, item.sourcePostId);
+      if (live?.length) {
+        return live;
+      }
+    }
+    const stored = parseMessages(item.messages);
+    if (stored.length) {
+      return stored;
+    }
+    return [{ content: item.content, image: item.image, delay: 0 }];
   }
 
   private async assertChannels(orgId: string, ids: string[]) {
@@ -374,36 +494,47 @@ export class RotationService {
     }
   }
 
-  private item(item: {
-    id: string;
-    content: string;
-    image: string | null;
-    position: number;
-  }) {
+  private item(item: StoredItem) {
+    const messages = parseMessages(item.messages);
     return {
       id: item.id,
       content: item.content,
       image: item.image,
       position: item.position,
+      sourcePostId: item.sourcePostId,
+      sourceGroup: item.sourceGroup,
+      thread: messages.length > 1,
     };
   }
 
-  private present(rotation: {
-    id: string;
-    name: string;
-    active: boolean;
-    days: number[];
-    times: string[];
-    timezoneName: string;
-    lastItemId: string | null;
-    integrations: string;
-    items: {
+  private async present(
+    orgId: string,
+    rotation: {
       id: string;
-      content: string;
-      image: string | null;
-      position: number;
-    }[];
-  }) {
+      name: string;
+      active: boolean;
+      days: number[];
+      times: string[];
+      timezoneName: string;
+      lastItemId: string | null;
+      integrations: string;
+      items: StoredItem[];
+    }
+  ) {
+    const items = [];
+    for (const item of rotation.items) {
+      const live = item.sourcePostId
+        ? await this.snapshotFromPost(orgId, item.sourcePostId)
+        : null;
+      items.push(
+        this.item({
+          ...item,
+          content: live?.content ?? item.content,
+          image: live?.image ?? item.image,
+          messages: live?.messages ?? item.messages,
+        })
+      );
+    }
     return {
       id: rotation.id,
       name: rotation.name,
@@ -413,7 +544,7 @@ export class RotationService {
       timezoneName: rotation.timezoneName,
       lastItemId: rotation.lastItemId,
       integrations: JSON.parse(rotation.integrations || '[]'),
-      items: rotation.items.map((item) => this.item(item)),
+      items,
     };
   }
 }
