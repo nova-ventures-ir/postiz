@@ -1,6 +1,6 @@
 'use client';
 
-import React, { FC, Fragment, useCallback, useState } from 'react';
+import React, { FC, Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import useSWR from 'swr';
 import clsx from 'clsx';
@@ -14,6 +14,13 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { PickPlatforms } from '@gitroom/frontend/components/launches/helpers/pick.platform.component';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import SafeImage from '@gitroom/react/helpers/safe.image';
+import {
+  PickedPost,
+  plainPostText,
+  postThumb,
+  RotationPostPicker,
+} from '@gitroom/frontend/components/rotations/rotation.picker';
 
 const weekdays = [
   { value: 1, key: 'monday', label: 'Monday' },
@@ -26,6 +33,15 @@ const weekdays = [
 ];
 
 const clock = /^([01]\d|2[0-3]):[0-5]\d/;
+
+type PoolItem = {
+  id?: string;
+  sourcePostId?: string | null;
+  sourceGroup?: string | null;
+  content: string;
+  image?: string | null;
+  thread?: boolean;
+};
 
 const messageFrom = async (response: Response, fallback: string) => {
   try {
@@ -53,7 +69,7 @@ const translateError = (
     );
   }
   if (message === 'Add a post to the pool first') {
-    return t('rotation_pool_empty', 'Add a post to the pool first');
+    return t('rotation_pool_empty', 'Add a post to the list first');
   }
   if (message === 'One or more channels were not found') {
     return t('rotation_channels_missing', 'One or more channels were not found');
@@ -61,7 +77,25 @@ const translateError = (
   if (message === 'Post not found') {
     return t('post_not_found', 'Post not found');
   }
+  if (message === 'Choose posts from your previous posts') {
+    return t('rotation_choose_posts_required', 'Choose posts from your previous posts');
+  }
+  if (message === 'That post is already in the list') {
+    return t('rotation_post_already_added', 'That post is already in the list');
+  }
   return message;
+};
+
+const useRotationIntegrations = () => {
+  const fetch = useFetch();
+  const load = useCallback(async () => {
+    return (await fetch('/integrations/list')).json();
+  }, []);
+  return useSWR('integrations', load, {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+    revalidateIfStale: false,
+  });
 };
 
 export const Rotations: FC = () => {
@@ -80,7 +114,7 @@ export const Rotations: FC = () => {
           ? t('edit_rotation', 'Edit rotation')
           : t('add_rotation', 'Add rotation'),
         withCloseButton: true,
-        classNames: { modal: 'w-[100%] max-w-[720px]' },
+        classNames: { modal: 'w-[100%] max-w-[860px]' },
         children: <RotationEditor data={row} reload={mutate} />,
       });
     },
@@ -138,7 +172,7 @@ export const Rotations: FC = () => {
       const result = await response.json();
       if (result.skipped) {
         toaster.show(
-          t('rotation_pool_empty', 'Add a post to the pool first'),
+          t('rotation_pool_empty', 'Add a post to the list first'),
           'warning'
         );
         return;
@@ -166,10 +200,10 @@ export const Rotations: FC = () => {
   return (
     <div className="flex flex-col">
       <h3 className="text-[20px]">{t('rotations', 'Rotations')}</h3>
-      <div className="text-customColor18 mt-[4px]">
+      <div className="text-textColor/60 mt-[4px] text-[14px]">
         {t(
           'rotations_description',
-          'A rotation posts the next item in the pool to the selected channels on a schedule. Channels that need a destination, such as a subreddit, are not supported yet.'
+          'A rotation sends the next post in the list to the selected channels on the schedule. After the last post, it starts again. Channels that need a destination, such as a subreddit, are not supported yet.'
         )}
       </div>
       <div className="my-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px]">
@@ -241,23 +275,36 @@ const RotationEditor: FC<{ data?: any; reload: () => void }> = ({
   );
   const [days, setDays] = useState<number[]>(data?.days || [1, 3, 5]);
   const [active, setActive] = useState<boolean>(!!data?.active);
-  const [items, setItems] = useState<{ id?: string; content: string }[]>(
+  const [items, setItems] = useState<PoolItem[]>(
     data?.items?.length
-      ? data.items.map((item: any) => ({ id: item.id, content: item.content }))
-      : [{ content: '' }]
+      ? data.items.map((item: any) => ({
+          id: item.id,
+          sourcePostId: item.sourcePostId,
+          sourceGroup: item.sourceGroup,
+          content: item.content,
+          image: item.image,
+          thread: item.thread,
+        }))
+      : []
   );
   const [integrations, setIntegrations] = useState<any[]>(
     data?.integrations || []
   );
   const [error, setError] = useState('');
-  const integrationList = useCallback(async () => {
-    return (await fetch('/integrations/list')).json();
-  }, []);
-  const { data: channels, isLoading } = useSWR('integrations', integrationList, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-    revalidateIfStale: false,
-  });
+  const [saving, setSaving] = useState(false);
+  const { data: channels, isLoading } = useRotationIntegrations();
+  const hydratedChannels = useRef(false);
+
+  useEffect(() => {
+    if (hydratedChannels.current || !channels?.integrations || !data?.integrations?.length) {
+      return;
+    }
+    const ids = new Set(data.integrations.map((integration: { id: string }) => integration.id));
+    setIntegrations(
+      channels.integrations.filter((integration: { id: string }) => ids.has(integration.id))
+    );
+    hydratedChannels.current = true;
+  }, [channels, data]);
 
   const toggleDay = (value: number) => {
     setDays((current) =>
@@ -267,14 +314,58 @@ const RotationEditor: FC<{ data?: any; reload: () => void }> = ({
     );
   };
 
+  const openPicker = () => {
+    const excludeGroups = items
+      .map((item) => item.sourceGroup)
+      .filter((group): group is string => !!group);
+    modal.openModal({
+      id: 'rotation-post-picker',
+      title: t('rotation_picker_title', 'Choose posts'),
+      withCloseButton: true,
+      classNames: { modal: 'w-[100%] max-w-[760px]' },
+      children: (
+        <RotationPostPicker
+          excludeGroups={excludeGroups}
+          onAdd={(posts: PickedPost[]) => {
+            setItems((current) => {
+              const seen = new Set(
+                current.map((item) => item.sourceGroup).filter(Boolean)
+              );
+              const added = posts
+                .filter((post) => !seen.has(post.group))
+                .map((post) => ({
+                  sourcePostId: post.id,
+                  sourceGroup: post.group,
+                  content: post.content,
+                  image: post.image,
+                  thread: post.thread,
+                }));
+              return [...current, ...added];
+            });
+          }}
+        />
+      ),
+    });
+  };
+
+  const move = (index: number, direction: -1 | 1) => {
+    setItems((current) => {
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= current.length) {
+        return current;
+      }
+      const next = current.slice();
+      const [moved] = next.splice(index, 1);
+      next.splice(nextIndex, 0, moved);
+      return next;
+    });
+  };
+
   const save = async () => {
-    const pool = items
-      .map((item) => ({ ...item, content: item.content.trim() }))
-      .filter((item) => item.content);
     const clocks = [
       ...new Set(times.map((value) => value.slice(0, 5)).filter((value) => clock.test(value))),
     ];
-    if (!name.trim() || !days.length || !clocks.length || !pool.length || !integrations.length) {
+    if (!name.trim() || !days.length || !clocks.length || !items.length || !integrations.length) {
       setError(
         t(
           'rotation_missing_fields',
@@ -284,6 +375,7 @@ const RotationEditor: FC<{ data?: any; reload: () => void }> = ({
       return;
     }
     setError('');
+    setSaving(true);
     const response = await fetch(data?.id ? `/rotations/${data.id}` : '/rotations', {
       method: data?.id ? 'PUT' : 'POST',
       body: JSON.stringify({
@@ -293,12 +385,13 @@ const RotationEditor: FC<{ data?: any; reload: () => void }> = ({
         active,
         timezoneName: user?.timezoneName || 'UTC',
         integrations: integrations.map((integration) => ({ id: integration.id })),
-        items: pool.map((item) => ({
+        items: items.map((item) => ({
           ...(item.id ? { id: item.id } : {}),
-          content: item.content,
+          ...(item.sourcePostId ? { sourcePostId: item.sourcePostId } : {}),
         })),
       }),
     });
+    setSaving(false);
     if (!response.ok) {
       setError(
         translateError(
@@ -320,7 +413,13 @@ const RotationEditor: FC<{ data?: any; reload: () => void }> = ({
 
   return (
     <FormProvider {...form}>
-      <div className="flex flex-col gap-[16px]">
+      <div className="flex flex-col gap-[20px] text-textColor">
+        <div className="text-[14px] text-textColor/70">
+          {t(
+            'rotation_editor_intro',
+            'Each scheduled time sends the next post in the list to the selected channels. After the last post, the rotation starts again.'
+          )}
+        </div>
         <Input
           disableForm
           label={t('name', 'Name')}
@@ -328,78 +427,97 @@ const RotationEditor: FC<{ data?: any; reload: () => void }> = ({
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <div className="flex flex-col gap-[8px]">
-          <div className="text-[14px]">{t('times', 'Times')}</div>
-          {times.map((value, index) => (
-            <div key={index} className="flex gap-[8px] items-end">
-              <div className="flex-1">
-                <Input
-                  disableForm
-                  removeError
-                  label={t('time', 'Time')}
-                  name={`time-${index}`}
-                  type="time"
-                  value={value}
-                  onChange={(event) =>
-                    setTimes((current) =>
-                      current.map((row, rowIndex) =>
-                        rowIndex === index ? event.target.value : row
-                      )
-                    )
-                  }
-                />
-              </div>
-              {times.length > 1 && (
-                <Button
-                  type="button"
-                  onClick={() =>
-                    setTimes((current) =>
-                      current.filter((_, rowIndex) => rowIndex !== index)
-                    )
-                  }
-                >
-                  {t('remove', 'Remove')}
-                </Button>
+        <section className="flex flex-col gap-[10px]">
+          <div>
+            <div className="text-[15px]">{t('schedule', 'Schedule')}</div>
+            <div className="text-[13px] text-textColor/60 mt-[2px]">
+              {t(
+                'rotation_schedule_hint',
+                'On every selected day, one post goes out at each time below.'
               )}
             </div>
-          ))}
-          <div>
-            <Button
-              type="button"
-              onClick={() => setTimes((current) => [...current, '12:00'])}
-            >
-              {t('add_time', 'Add time')}
-            </Button>
           </div>
-        </div>
-        <div className="flex flex-col gap-[6px]">
-          <div className="text-[14px]">{t('weekdays', 'Weekdays')}</div>
-          <div className="flex flex-wrap gap-[8px]">
-            {weekdays.map((day) => (
-              <button
-                key={day.value}
-                type="button"
-                className={clsx(
-                  'px-[12px] py-[6px] rounded-[8px] border border-newTableBorder',
-                  days.includes(day.value) && 'bg-boxHover'
+          <div className="flex flex-col gap-[8px]">
+            <div className="text-[14px]">{t('weekdays', 'Weekdays')}</div>
+            <div className="flex flex-wrap gap-[8px]">
+              {weekdays.map((day) => {
+                const selected = days.includes(day.value);
+                return (
+                  <button
+                    key={day.value}
+                    type="button"
+                    aria-pressed={selected}
+                    className={clsx(
+                      'px-[12px] py-[6px] rounded-[8px] border text-[13px]',
+                      selected
+                        ? 'bg-forth border-forth text-white'
+                        : 'border-newTableBorder text-textColor'
+                    )}
+                    onClick={() => toggleDay(day.value)}
+                  >
+                    {t(day.key, day.label)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex flex-col gap-[8px]">
+            <div className="text-[14px]">{t('times', 'Times')}</div>
+            {times.map((value, index) => (
+              <div key={index} className="flex gap-[8px] items-end">
+                <div className="flex-1">
+                  <Input
+                    disableForm
+                    removeError
+                    label={t('time', 'Time')}
+                    name={`time-${index}`}
+                    type="time"
+                    value={value}
+                    onChange={(event) =>
+                      setTimes((current) =>
+                        current.map((row, rowIndex) =>
+                          rowIndex === index ? event.target.value : row
+                        )
+                      )
+                    }
+                  />
+                </div>
+                {times.length > 1 && (
+                  <Button
+                    type="button"
+                    secondary
+                    onClick={() =>
+                      setTimes((current) =>
+                        current.filter((_, rowIndex) => rowIndex !== index)
+                      )
+                    }
+                  >
+                    {t('remove', 'Remove')}
+                  </Button>
                 )}
-                onClick={() => toggleDay(day.value)}
-              >
-                {t(day.key, day.label)}
-              </button>
+              </div>
             ))}
+            <div>
+              <Button
+                type="button"
+                secondary
+                onClick={() => setTimes((current) => [...current, '12:00'])}
+              >
+                {t('add_time', 'Add time')}
+              </Button>
+            </div>
           </div>
-        </div>
-        <label className="flex items-center gap-[8px] text-[14px]">
-          <input
-            type="checkbox"
-            checked={active}
-            onChange={(e) => setActive(e.target.checked)}
-          />
-          {t('active', 'Active')}
-        </label>
-        <div className="flex flex-col gap-[6px]">
-          <div className="text-[14px]">{t('channels', 'Channels')}</div>
+        </section>
+        <section className="flex flex-col gap-[8px]">
+          <div>
+            <div className="text-[15px]">{t('channels', 'Channels')}</div>
+            <div className="text-[13px] text-textColor/60 mt-[2px]">
+              {t(
+                'rotation_channels_hint',
+                'Every post in the list is sent to all of these channels.'
+              )}
+            </div>
+          </div>
           {channels && !isLoading && (
             <PickPlatforms
               integrations={channels.integrations}
@@ -413,81 +531,112 @@ const RotationEditor: FC<{ data?: any; reload: () => void }> = ({
               isMain={true}
             />
           )}
-        </div>
-        <div className="flex flex-col gap-[8px]">
-          <div className="text-[14px]">{t('pool', 'Pool')}</div>
-          {items.map((item, index) => (
-            <div key={item.id || index} className="flex gap-[8px]">
-              <textarea
-                className="flex-1 min-h-[80px] bg-newBgColorInner border-newTableBorder border rounded-[8px] text-textColor p-[12px] outline-none"
-                value={item.content}
-                onChange={(e) =>
-                  setItems((current) =>
-                    current.map((row, rowIndex) =>
-                      rowIndex === index ? { ...row, content: e.target.value } : row
-                    )
-                  )
-                }
-              />
-              <div className="flex flex-col gap-[8px]">
-                <Button
-                  type="button"
-                  onClick={() =>
-                    setItems((current) => {
-                      if (index === 0) {
-                        return current;
-                      }
-                      const next = current.slice();
-                      const [moved] = next.splice(index, 1);
-                      next.splice(index - 1, 0, moved);
-                      return next;
-                    })
-                  }
-                >
-                  {t('move_up', 'Up')}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() =>
-                    setItems((current) => {
-                      if (index === current.length - 1) {
-                        return current;
-                      }
-                      const next = current.slice();
-                      const [moved] = next.splice(index, 1);
-                      next.splice(index + 1, 0, moved);
-                      return next;
-                    })
-                  }
-                >
-                  {t('move_down', 'Down')}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() =>
-                    setItems((current) =>
-                      current.length === 1
-                        ? [{ content: '' }]
-                        : current.filter((_, rowIndex) => rowIndex !== index)
-                    )
-                  }
-                >
-                  {t('remove', 'Remove')}
-                </Button>
+        </section>
+        <section className="flex flex-col gap-[10px]">
+          <div className="flex items-start justify-between gap-[12px]">
+            <div>
+              <div className="text-[15px]">{t('pool', 'Posts')}</div>
+              <div className="text-[13px] text-textColor/60 mt-[2px]">
+                {t(
+                  'rotation_pool_hint',
+                  'Choose posts you already created. The order here is the order they will be sent.'
+                )}
               </div>
             </div>
-          ))}
-          <div>
-            <Button
-              type="button"
-              onClick={() => setItems((current) => [...current, { content: '' }])}
-            >
-              {t('add_pool_post', 'Add post')}
+            <Button type="button" onClick={openPicker}>
+              {t('rotation_choose_posts', 'Choose posts')}
             </Button>
           </div>
-        </div>
+          {!items.length && (
+            <div className="rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[16px] py-[20px] text-[14px] text-textColor/70">
+              {t(
+                'rotation_pool_empty_state',
+                'No posts in this list yet. Choose posts you already created.'
+              )}
+            </div>
+          )}
+          {items.map((item, index) => {
+            const text = plainPostText(item.content);
+            const thumb = postThumb(item.image || null);
+            return (
+              <div
+                key={item.id || item.sourceGroup || index}
+                className="flex gap-[12px] items-start rounded-[8px] border border-newTableBorder bg-newBgColorInner p-[12px]"
+              >
+                <div className="w-[24px] text-[13px] text-textColor/60 pt-[2px]">
+                  {index + 1}
+                </div>
+                {!!thumb && (
+                  <SafeImage
+                    src={thumb}
+                    alt=""
+                    width={48}
+                    height={48}
+                    className="w-[48px] h-[48px] rounded-[6px] object-cover shrink-0"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] line-clamp-3">
+                    {text || t('rotation_image_only', 'Image post')}
+                  </div>
+                  {item.thread && (
+                    <div className="text-[12px] text-textColor/60 mt-[4px]">
+                      {t('rotation_thread', 'Thread')}
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col gap-[6px]">
+                  <Button
+                    type="button"
+                    secondary
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    {t('move_up', 'Up')}
+                  </Button>
+                  <Button
+                    type="button"
+                    secondary
+                    disabled={index === items.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    {t('move_down', 'Down')}
+                  </Button>
+                  <Button
+                    type="button"
+                    secondary
+                    onClick={() =>
+                      setItems((current) =>
+                        current.filter((_, rowIndex) => rowIndex !== index)
+                      )
+                    }
+                  >
+                    {t('remove', 'Remove')}
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+        <label className="flex items-start gap-[8px] text-[14px]">
+          <input
+            type="checkbox"
+            className="mt-[3px]"
+            checked={active}
+            onChange={(e) => setActive(e.target.checked)}
+          />
+          <span>
+            <span className="block">{t('active', 'Active')}</span>
+            <span className="block text-[13px] text-textColor/60">
+              {t(
+                'rotation_active_hint',
+                'When this is on, posts go out on the schedule.'
+              )}
+            </span>
+          </span>
+        </label>
         {!!error && <div className="text-red-400 text-[14px]">{error}</div>}
-        <Button type="button" onClick={save}>
+        <Button type="button" loading={saving} onClick={save}>
           {t('save', 'Save')}
         </Button>
       </div>
