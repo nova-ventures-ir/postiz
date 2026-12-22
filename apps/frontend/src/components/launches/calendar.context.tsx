@@ -215,8 +215,18 @@ export const CalendarWeekProvider: FC<{
       endDate: newDayjs(filters.endDate).endOf('day').utc().format(),
     }).toString();
 
-    const data = await (await fetch(`/posts?${modifiedParams}`)).json();
-    return expandPosts(data);
+    const [data, upcoming] = await Promise.all([
+      fetch(`/posts?${modifiedParams}`).then((response) => response.json()),
+      fetch(`/rotations/upcoming?${modifiedParams}`)
+        .then((response) => (response.ok ? response.json() : { posts: [] }))
+        .catch(() => ({ posts: [] })),
+    ]);
+    const expanded = expandPosts(data);
+    const posts = [...(expanded.posts || []), ...(upcoming.posts || [])].sort(
+      (left: { publishDate: string }, right: { publishDate: string }) =>
+        new Date(left.publishDate).getTime() - new Date(right.publishDate).getTime()
+    );
+    return { ...expanded, posts };
   }, [filters, params]);
 
   // List view data fetcher

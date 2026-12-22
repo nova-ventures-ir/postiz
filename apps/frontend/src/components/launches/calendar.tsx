@@ -1200,9 +1200,12 @@ export const CalendarItem: FC<{
     tags: {
       tag: Tags;
     }[];
+    rotationPreview?: boolean;
+    rotationName?: string;
   };
 }> = memo((props) => {
   const t = useT();
+  const modal = useModals();
   const {
     editPost,
     statistics,
@@ -1218,6 +1221,7 @@ export const CalendarItem: FC<{
     missingRelease,
     openPost,
   } = props;
+  const rotationPreview = !!post.rotationPreview;
   const { disableXAnalytics } = useVariables();
   const user = useUser();
   const brandMark = isBrandMark(post.integration?.providerIdentifier);
@@ -1231,6 +1235,7 @@ export const CalendarItem: FC<{
   const [{ opacity }, dragRef] = useDrag(
     () => ({
       type: 'post',
+      canDrag: !rotationPreview,
       item: {
         id: post.id,
         interval: !!post.intervalInDays,
@@ -1240,8 +1245,35 @@ export const CalendarItem: FC<{
         opacity: monitor.isDragging() ? 0 : 1,
       }),
     }),
-    []
+    [rotationPreview]
   );
+  const openPreview = useCallback(() => {
+    if (!rotationPreview) {
+      editPost();
+      return;
+    }
+    modal.openModal({
+      title: t('rotation_calendar_preview', 'Upcoming rotation post'),
+      closeOnClickOutside: true,
+      closeOnEscape: true,
+      withCloseButton: true,
+      children: (
+        <div className="flex flex-col gap-[12px] text-textColor">
+          <div className="text-[14px]">
+            {t(
+              'rotation_calendar_preview_hint',
+              'This post will be sent by the rotation {{name}} at the scheduled time. Change the list or the schedule in Settings, Rotations.',
+              { name: post.rotationName || '' }
+            )}
+          </div>
+          <div className="text-[14px] whitespace-pre-wrap break-words">
+            {stripHtmlValidation('none', post.content, false, true, false) ||
+              t('no_content', 'no content')}
+          </div>
+        </div>
+      ),
+    });
+  }, [rotationPreview, editPost, modal, t, post]);
   return (
     <div
       // @ts-ignore
@@ -1250,7 +1282,8 @@ export const CalendarItem: FC<{
         'w-full flex h-full flex-1 flex-col group',
         'relative',
         state === 'ERROR' && 'rounded-[10px] ring-2 ring-red-500',
-        state === 'PUBLISHED' && 'rounded-[10px] ring-2 ring-green-500'
+        state === 'PUBLISHED' && 'rounded-[10px] ring-2 ring-green-500',
+        rotationPreview && 'rounded-[10px] border border-dashed border-btnPrimary'
       )}
       style={{
         opacity,
@@ -1302,9 +1335,11 @@ export const CalendarItem: FC<{
             'group-hover:hidden cursor-pointer'
           )}
         >
-          {post.tags.map((p) => p.tag.name).join(', ')}
+          {rotationPreview
+            ? post.rotationName || t('rotations', 'Rotations')
+            : post.tags.map((p) => p.tag.name).join(', ')}
         </div>
-        {copyDebugJson && (
+        {!rotationPreview && copyDebugJson && (
           <div
             className={clsx(
               'hidden group-hover:block hover:underline cursor-pointer',
@@ -1315,7 +1350,8 @@ export const CalendarItem: FC<{
             <CopyDebug />
           </div>
         )}
-        {(state === 'PUBLISHED' || state === 'ERROR') &&
+        {!rotationPreview &&
+          (state === 'PUBLISHED' || state === 'ERROR') &&
           !post.intervalInDays &&
           post.releaseURL?.startsWith('http') && (
             <div
@@ -1328,7 +1364,10 @@ export const CalendarItem: FC<{
               <OpenPost />
             </div>
           )}{' '}
-        {((post.integration.providerIdentifier === 'x' && disableXAnalytics) || !post.releaseId || (state !== 'PUBLISHED' && state !== 'ERROR')) ? (
+        {rotationPreview ||
+        (post.integration.providerIdentifier === 'x' && disableXAnalytics) ||
+        !post.releaseId ||
+        (state !== 'PUBLISHED' && state !== 'ERROR') ? (
           <></>
         ) : post.releaseId === 'missing' && missingRelease ? (
           <div
@@ -1353,36 +1392,42 @@ export const CalendarItem: FC<{
         ) : (
           <></>
         )}{' '}
-        <div
-          className={clsx(
-            'hidden group-hover:block hover:underline cursor-pointer',
-            post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
-          )}
-          onClick={preview}
-        >
-          <Preview />
-        </div>
-        <div
-          className={clsx(
-            'hidden group-hover:block hover:underline cursor-pointer',
-            post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
-          )}
-          onClick={duplicatePost}
-        >
-          <Duplicate />
-        </div>
-        <div
-          className={clsx(
-            'hidden group-hover:block hover:underline cursor-pointer text-red-500',
-            post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
-          )}
-          onClick={deletePost}
-        >
-          <DeletePost />
-        </div>
+        {!rotationPreview && (
+          <div
+            className={clsx(
+              'hidden group-hover:block hover:underline cursor-pointer',
+              post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
+            )}
+            onClick={preview}
+          >
+            <Preview />
+          </div>
+        )}
+        {!rotationPreview && (
+          <div
+            className={clsx(
+              'hidden group-hover:block hover:underline cursor-pointer',
+              post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
+            )}
+            onClick={duplicatePost}
+          >
+            <Duplicate />
+          </div>
+        )}
+        {!rotationPreview && (
+          <div
+            className={clsx(
+              'hidden group-hover:block hover:underline cursor-pointer text-red-500',
+              post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
+            )}
+            onClick={deletePost}
+          >
+            <DeletePost />
+          </div>
+        )}
       </div>
       <div
-        onClick={editPost}
+        onClick={openPreview}
         className={clsx(
           'gap-[5px] w-full flex h-full flex-1 rounded-br-[10px] rounded-bl-[10px] p-[8px] text-[14px] bg-newColColor',
           'relative',
