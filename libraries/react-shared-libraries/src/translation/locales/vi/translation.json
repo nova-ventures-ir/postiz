@@ -1193,5 +1193,7 @@
   "rotation_thread": "Chuỗi",
   "rotation_image_only": "Bài có ảnh",
   "rotation_choose_posts_required": "Hãy chọn bài từ các bài đã tạo",
-  "rotation_post_already_added": "Bài đó đã có trong danh sách"
+  "rotation_post_already_added": "Bài đó đã có trong danh sách",
+  "rotation_calendar_preview": "Bài xoay vòng sắp đăng",
+  "rotation_calendar_preview_hint": "Bài này sẽ được vòng xoay {{name}} gửi vào thời điểm đã lên lịch. Đổi danh sách hoặc lịch trong Cài đặt, Xoay vòng."
 }

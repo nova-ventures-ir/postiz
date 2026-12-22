@@ -1193,5 +1193,7 @@
   "rotation_thread": "Thread",
   "rotation_image_only": "Bildbeitrag",
   "rotation_choose_posts_required": "Wählen Sie Beiträge aus Ihren bisherigen Beiträgen",
-  "rotation_post_already_added": "Dieser Beitrag ist schon in der Liste"
+  "rotation_post_already_added": "Dieser Beitrag ist schon in der Liste",
+  "rotation_calendar_preview": "Bevorstehender Rotationsbeitrag",
+  "rotation_calendar_preview_hint": "Dieser Beitrag wird von der Rotation {{name}} zur geplanten Zeit gesendet. Liste oder Zeitplan ändern Sie unter Einstellungen, Rotationen."
 }

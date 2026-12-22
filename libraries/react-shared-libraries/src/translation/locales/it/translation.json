@@ -1193,5 +1193,7 @@
   "rotation_thread": "Thread",
   "rotation_image_only": "Post con immagine",
   "rotation_choose_posts_required": "Scegli post tra quelli già creati",
-  "rotation_post_already_added": "Quel post è già nell’elenco"
+  "rotation_post_already_added": "Quel post è già nell’elenco",
+  "rotation_calendar_preview": "Post di rotazione in arrivo",
+  "rotation_calendar_preview_hint": "Questo post sarà inviato dalla rotazione {{name}} all’orario previsto. Modifica l’elenco o la pianificazione in Impostazioni, Rotazioni."
 }

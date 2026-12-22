@@ -1193,5 +1193,7 @@
   "rotation_thread": "থ্রেড",
   "rotation_image_only": "ছবির পোস্ট",
   "rotation_choose_posts_required": "আগের পোস্ট থেকে বেছে নিন",
-  "rotation_post_already_added": "সেই পোস্ট ইতিমধ্যে তালিকায় আছে"
+  "rotation_post_already_added": "সেই পোস্ট ইতিমধ্যে তালিকায় আছে",
+  "rotation_calendar_preview": "আসন্ন রোটেশন পোস্ট",
+  "rotation_calendar_preview_hint": "এই পোস্ট নির্ধারিত সময়ে রোটেশন {{name}} থেকে পাঠানো হবে। তালিকা বা সময়সূচি সেটিংস, রোটেশন থেকে বদলান।"
 }

@@ -1193,5 +1193,7 @@
   "rotation_thread": "Тред",
   "rotation_image_only": "Пост с изображением",
   "rotation_choose_posts_required": "Выберите посты из ранее созданных",
-  "rotation_post_already_added": "Этот пост уже есть в списке"
+  "rotation_post_already_added": "Этот пост уже есть в списке",
+  "rotation_calendar_preview": "Предстоящий пост ротации",
+  "rotation_calendar_preview_hint": "Этот пост будет отправлен ротацией {{name}} в запланированное время. Список или расписание можно изменить в Настройках, Ротации."
 }

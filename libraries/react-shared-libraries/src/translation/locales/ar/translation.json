@@ -1193,5 +1193,7 @@
   "rotation_thread": "سلسلة",
   "rotation_image_only": "منشور بصورة",
   "rotation_choose_posts_required": "اختر منشورات من منشوراتك السابقة",
-  "rotation_post_already_added": "هذا المنشور موجود بالفعل في القائمة"
+  "rotation_post_already_added": "هذا المنشور موجود بالفعل في القائمة",
+  "rotation_calendar_preview": "منشور التدوير القادم",
+  "rotation_calendar_preview_hint": "سيُرسل هذا المنشور بواسطة التدوير {{name}} في الوقت المحدد. غيّر القائمة أو الجدول من الإعدادات، التدوير."
 }

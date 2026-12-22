@@ -1193,5 +1193,7 @@
   "rotation_thread": "スレッド",
   "rotation_image_only": "画像の投稿",
   "rotation_choose_posts_required": "以前の投稿から選んでください",
-  "rotation_post_already_added": "その投稿はすでにリストにあります"
+  "rotation_post_already_added": "その投稿はすでにリストにあります",
+  "rotation_calendar_preview": "今後のローテーション投稿",
+  "rotation_calendar_preview_hint": "この投稿は予定時刻にローテーション {{name}} から送信されます。リストやスケジュールは設定のローテーションで変更できます。"
 }

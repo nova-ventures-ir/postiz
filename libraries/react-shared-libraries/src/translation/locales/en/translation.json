@@ -1678,5 +1678,7 @@
   "rotation_thread": "Thread",
   "rotation_image_only": "Image post",
   "rotation_choose_posts_required": "Choose posts from your previous posts",
-  "rotation_post_already_added": "That post is already in the list"
+  "rotation_post_already_added": "That post is already in the list",
+  "rotation_calendar_preview": "Upcoming rotation post",
+  "rotation_calendar_preview_hint": "This post will be sent by the rotation {{name}} at the scheduled time. Change the list or the schedule in Settings, Rotations."
 }

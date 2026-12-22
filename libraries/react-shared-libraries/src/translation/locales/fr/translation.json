@@ -1193,5 +1193,7 @@
   "rotation_thread": "Fil",
   "rotation_image_only": "Message image",
   "rotation_choose_posts_required": "Choisissez des messages parmi vos messages précédents",
-  "rotation_post_already_added": "Ce message est déjà dans la liste"
+  "rotation_post_already_added": "Ce message est déjà dans la liste",
+  "rotation_calendar_preview": "Publication de rotation à venir",
+  "rotation_calendar_preview_hint": "Cette publication sera envoyée par la rotation {{name}} à l’heure prévue. Modifiez la liste ou le planning dans Paramètres, Rotations."
 }

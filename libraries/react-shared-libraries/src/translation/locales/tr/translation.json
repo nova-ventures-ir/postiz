@@ -1193,5 +1193,7 @@
   "rotation_thread": "Konu dizisi",
   "rotation_image_only": "Görsel gönderi",
   "rotation_choose_posts_required": "Önceki gönderilerinizden seçim yapın",
-  "rotation_post_already_added": "Bu gönderi zaten listede"
+  "rotation_post_already_added": "Bu gönderi zaten listede",
+  "rotation_calendar_preview": "Yaklaşan rotasyon gönderisi",
+  "rotation_calendar_preview_hint": "Bu gönderi, planlanan saatte {{name}} rotasyonu tarafından gönderilecek. Listeyi veya zamanlamayı Ayarlar, Rotasyonlar bölümünden değiştirin."
 }

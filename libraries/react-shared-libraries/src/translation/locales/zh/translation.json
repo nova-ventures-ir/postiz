@@ -1193,5 +1193,7 @@
   "rotation_thread": "串帖",
   "rotation_image_only": "图片帖子",
   "rotation_choose_posts_required": "请从已有帖子中选择",
-  "rotation_post_already_added": "该帖子已在列表中"
+  "rotation_post_already_added": "该帖子已在列表中",
+  "rotation_calendar_preview": "即将发布的轮换帖子",
+  "rotation_calendar_preview_hint": "这篇帖子将由轮换 {{name}} 在预定时间发送。可在设置的轮换中修改列表或时间。"
 }

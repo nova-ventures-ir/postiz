@@ -549,5 +549,7 @@
     "rotation_thread": "თემა",
     "rotation_image_only": "სურათიანი პოსტი",
     "rotation_choose_posts_required": "აირჩიეთ პოსტები წინა პოსტებიდან",
-    "rotation_post_already_added": "ეს პოსტი უკვე სიაშია"
+    "rotation_post_already_added": "ეს პოსტი უკვე სიაშია",
+    "rotation_calendar_preview": "მომავალი როტაციის პოსტი",
+    "rotation_calendar_preview_hint": "ეს პოსტი დაიგზავნება როტაციით {{name}} დაგეგმილ დროს. სია ან განრიგი შეცვალეთ პარამეტრებში, როტაციები."
 }

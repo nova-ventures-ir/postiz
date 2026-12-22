@@ -1678,5 +1678,7 @@
   "rotation_thread": "رشته",
   "rotation_image_only": "نوشتهٔ تصویری",
   "rotation_choose_posts_required": "نوشته‌ها را از میان نوشته‌های قبلی انتخاب کنید",
-  "rotation_post_already_added": "این نوشته همین حالا در فهرست است"
+  "rotation_post_already_added": "این نوشته همین حالا در فهرست است",
+  "rotation_calendar_preview": "نوشتهٔ آیندهٔ چرخش",
+  "rotation_calendar_preview_hint": "این نوشته در زمان برنامه‌ریزی‌شده توسط چرخش {{name}} ارسال می‌شود. فهرست یا برنامه را از تنظیمات، چرخش‌ها تغییر دهید."
 }

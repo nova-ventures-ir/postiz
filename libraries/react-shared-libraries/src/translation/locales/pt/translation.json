@@ -1193,5 +1193,7 @@
   "rotation_thread": "Tópico",
   "rotation_image_only": "Publicação com imagem",
   "rotation_choose_posts_required": "Escolha publicações entre as suas publicações anteriores",
-  "rotation_post_already_added": "Essa publicação já está na lista"
+  "rotation_post_already_added": "Essa publicação já está na lista",
+  "rotation_calendar_preview": "Publicação de rotação próxima",
+  "rotation_calendar_preview_hint": "Esta publicação será enviada pela rotação {{name}} no horário agendado. Altere a lista ou o horário em Configurações, Rotações."
 }

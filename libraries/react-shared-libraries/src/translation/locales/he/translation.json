@@ -1193,5 +1193,7 @@
   "rotation_thread": "שרשור",
   "rotation_image_only": "פוסט עם תמונה",
   "rotation_choose_posts_required": "בחרו פוסטים מהפוסטים הקודמים שלכם",
-  "rotation_post_already_added": "הפוסט כבר נמצא ברשימה"
+  "rotation_post_already_added": "הפוסט כבר נמצא ברשימה",
+  "rotation_calendar_preview": "פוסט רוטציה קרוב",
+  "rotation_calendar_preview_hint": "הפוסט הזה יישלח על ידי הרוטציה {{name}} בזמן המתוזמן. אפשר לשנות את הרשימה או את לוח הזמנים בהגדרות, רוטציות."
 }
