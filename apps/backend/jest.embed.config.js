@@ -5,7 +5,10 @@ module.exports = {
   displayName: 'embed-platform',
   rootDir: '../..',
   testEnvironment: 'node',
-  testMatch: ['<rootDir>/apps/backend/src/services/embed/**/*.spec.ts'],
+  testMatch: [
+    '<rootDir>/apps/backend/src/services/embed/**/*.spec.ts',
+    '<rootDir>/libraries/helpers/src/embed/**/*.spec.ts',
+  ],
   transform: {
     '^.+\\.ts$': [
       'ts-jest',

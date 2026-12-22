@@ -6,7 +6,7 @@ import 'react-tooltip/dist/react-tooltip.css';
 import '@copilotkit/react-ui/styles.css';
 import LayoutContext from '@gitroom/frontend/components/layout/layout.context';
 import { EmbedAppearance } from '@gitroom/frontend/components/layout/embed.appearance';
-import { ReactNode } from 'react';
+import { CSSProperties, ReactNode } from 'react';
 import { jakartaSans } from '@gitroom/frontend/fonts/plus-jakarta-sans/plus.jakarta.sans.font';
 import { iranSansX } from '@gitroom/frontend/fonts/iran-sans-x/iran.sans.x.font';
 import PlausibleProvider from 'next-plausible';
@@ -30,6 +30,7 @@ import {
 import { HtmlComponent } from '@gitroom/frontend/components/layout/html.component';
 import Script from 'next/script';
 import { ChangeDirClient } from '@gitroom/frontend/components/new-layout/change.dir.client';
+import { embedBrandPrimaryVars } from '@gitroom/helpers/embed/embed.sso';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
@@ -39,6 +40,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     : fallbackLng;
   const direction = rtlLanguages.includes(language) ? 'rtl' : 'ltr';
   const mode = cookieStore.get('mode')?.value === 'light' ? 'light' : 'dark';
+  const brandPrimary = embedBrandPrimaryVars({
+    primary: cookieStore.get('embedPrimary')?.value,
+    primaryShade: cookieStore.get('embedPrimaryShade')?.value,
+    primaryTint: cookieStore.get('embedPrimaryTint')?.value,
+    theme: mode,
+  });
   const Plausible = !!process.env.STRIPE_PUBLISHABLE_KEY
     ? PlausibleProvider
     : Fragment;
@@ -64,6 +71,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           mode,
           'text-primary !bg-primary'
         )}
+        style={brandPrimary as CSSProperties | undefined}
       >
         <VariableContextComponent
           storageProvider={

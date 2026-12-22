@@ -21,15 +21,31 @@ export async function GET(request: NextRequest) {
   const lang = request.nextUrl.searchParams.get('lang');
   const theme = request.nextUrl.searchParams.get('theme');
   const calendar = request.nextUrl.searchParams.get('calendar');
+  const primary = request.nextUrl.searchParams.get('primary');
+  const primaryShade = request.nextUrl.searchParams.get('primaryShade');
+  const primaryTint = request.nextUrl.searchParams.get('primaryTint');
   if (!TOKEN.test(token) || !UUID.test(org)) return ended(request);
 
-  return new NextResponse(embedSignInPage({ token, org, redirect, lang, theme, calendar }), {
-    headers: {
-      'content-type': 'text/html; charset=utf-8',
-      'cache-control': 'no-store',
-      'referrer-policy': 'no-referrer',
-    },
-  });
+  return new NextResponse(
+    embedSignInPage({
+      token,
+      org,
+      redirect,
+      lang,
+      theme,
+      calendar,
+      primary,
+      primaryShade,
+      primaryTint,
+    }),
+    {
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'referrer-policy': 'no-referrer',
+      },
+    }
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -40,6 +56,9 @@ export async function POST(request: NextRequest) {
   const lang = String(form.get('lang') || '');
   const theme = String(form.get('theme') || '');
   const calendar = String(form.get('calendar') || '');
+  const primary = String(form.get('primary') || '');
+  const primaryShade = String(form.get('primaryShade') || '');
+  const primaryTint = String(form.get('primaryTint') || '');
   const backend =
     process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_BACKEND_URL;
   if (!backend || !TOKEN.test(token) || !UUID.test(org)) return ended(request);
@@ -64,7 +83,16 @@ export async function POST(request: NextRequest) {
       organizationId: org,
       secured,
     }),
-    ...embedAppearanceCookies({ frontendUrl: frontend, lang, theme, calendar, secured }),
+    ...embedAppearanceCookies({
+      frontendUrl: frontend,
+      lang,
+      theme,
+      calendar,
+      primary,
+      primaryShade,
+      primaryTint,
+      secured,
+    }),
   ]) {
     destination.headers.append('set-cookie', cookie);
   }

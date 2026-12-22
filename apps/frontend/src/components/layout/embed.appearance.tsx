@@ -10,6 +10,10 @@ import {
   languages,
   rtlLanguages,
 } from '@gitroom/react/translation/i18n.config';
+import {
+  embedBrandPrimary,
+  embedBrandPrimaryVars,
+} from '@gitroom/helpers/embed/embed.sso';
 import i18next from 'i18next';
 import { useEffect, useState } from 'react';
 
@@ -23,24 +27,63 @@ function writeCookie(name: string, value: string) {
   document.cookie = `${name}=${value}; path=/`;
 }
 
-export function applyEmbedAppearance(lang?: string, theme?: string, calendar?: string) {
-  if (lang && languages.includes(lang)) {
-    writeCookie(cookieName, lang);
-    void i18next.changeLanguage(lang);
-    const dir = rtlLanguages.includes(lang) ? 'rtl' : 'ltr';
+function applyBrandPrimary(input: {
+  theme?: string;
+  primary?: string;
+  primaryShade?: string;
+  primaryTint?: string;
+}) {
+  const theme =
+    input.theme === 'light' || input.theme === 'dark'
+      ? input.theme
+      : document.body.classList.contains('light')
+        ? 'light'
+        : 'dark';
+  const colors = embedBrandPrimary(input);
+  const vars = embedBrandPrimaryVars({ ...colors, theme });
+  if (!vars || !colors.primary) return;
+  writeCookie('embedPrimary', encodeURIComponent(colors.primary));
+  if (colors.primaryShade) {
+    writeCookie('embedPrimaryShade', encodeURIComponent(colors.primaryShade));
+  }
+  if (colors.primaryTint) {
+    writeCookie('embedPrimaryTint', encodeURIComponent(colors.primaryTint));
+  }
+  for (const [name, value] of Object.entries(vars)) {
+    document.body.style.setProperty(name, value);
+  }
+  if (theme !== 'light') {
+    document.body.style.removeProperty('--new-textItemFocused');
+    document.body.style.removeProperty('--new-boxFocused');
+  }
+}
+
+export function applyEmbedAppearance(input: {
+  lang?: string;
+  theme?: string;
+  calendar?: string;
+  primary?: string;
+  primaryShade?: string;
+  primaryTint?: string;
+}) {
+  if (input.lang && languages.includes(input.lang)) {
+    writeCookie(cookieName, input.lang);
+    void i18next.changeLanguage(input.lang);
+    const dir = rtlLanguages.includes(input.lang) ? 'rtl' : 'ltr';
     document.documentElement.setAttribute('dir', dir);
-    document.documentElement.setAttribute('lang', lang);
+    document.documentElement.setAttribute('lang', input.lang);
   }
-  if (theme === 'dark' || theme === 'light') {
-    writeCookie('mode', theme);
+  if (input.theme === 'dark' || input.theme === 'light') {
+    writeCookie('mode', input.theme);
     document.body.classList.remove('dark', 'light');
-    document.body.classList.add(theme);
-    modeEmitter.emit('mode', theme);
+    document.body.classList.add(input.theme);
+    modeEmitter.emit('mode', input.theme);
   }
-  if (calendar === 'gregory' || calendar === 'jalali') {
-    writeCookie(CALENDAR_COOKIE, calendar);
-    calendarEmitter.emit('calendar', calendar);
+  if (input.calendar === 'gregory' || input.calendar === 'jalali') {
+    writeCookie(CALENDAR_COOKIE, input.calendar);
+    calendarEmitter.emit('calendar', input.calendar);
   }
+  applyBrandPrimary(input);
 }
 
 export function EmbedAppearance(): null {
@@ -54,9 +97,12 @@ export function EmbedAppearance(): null {
         lang?: string;
         theme?: string;
         calendar?: string;
+        primary?: string;
+        primaryShade?: string;
+        primaryTint?: string;
       } | null;
       if (data?.source !== PANEL_SOURCE || data.type !== 'appearance') return;
-      applyEmbedAppearance(data.lang, data.theme, data.calendar);
+      applyEmbedAppearance(data);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
