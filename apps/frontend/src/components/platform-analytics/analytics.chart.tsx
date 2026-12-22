@@ -13,6 +13,7 @@ import {
   AnalyticsMetric,
   formatMetric,
 } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
+import { embedColorChannels } from '@gitroom/helpers/embed/embed.sso';
 
 // The one large chart of the analytics page: the selected metric day by day,
 // with its axes, its average and its peak
@@ -59,6 +60,10 @@ export const AnalyticsChart: FC<{
     const dark = mode === 'dark';
     const text = dark ? '#999999' : '#777b7f';
     const grid = dark ? '#2b2b2b' : '#e7e9eb';
+    const primary =
+      getComputedStyle(document.body).getPropertyValue('--new-btn-primary').trim() ||
+      '#612bd3';
+    const channels = embedColorChannels(primary) || [97, 43, 211];
 
     const chart = new DrawChart(ref.current, {
       type: 'line',
@@ -68,7 +73,7 @@ export const AnalyticsChart: FC<{
           {
             label: metric.label,
             data: points.map((point) => point.value),
-            borderColor: '#612bd3',
+            borderColor: primary,
             borderWidth: 2,
             // the fill fades over the chart area, known once the chart is laid out
             backgroundColor(context) {
@@ -82,15 +87,15 @@ export const AnalyticsChart: FC<{
                 0,
                 chartArea.bottom
               );
-              gradient.addColorStop(0, 'rgba(97, 43, 211, 0.15)');
-              gradient.addColorStop(1, 'rgba(97, 43, 211, 0)');
+              gradient.addColorStop(0, `rgba(${channels.join(', ')}, 0.15)`);
+              gradient.addColorStop(1, `rgba(${channels.join(', ')}, 0)`);
               return gradient;
             },
             fill: true,
             tension: 0.3,
             pointRadius: 0,
             pointHoverRadius: 4,
-            pointHoverBackgroundColor: '#612bd3',
+            pointHoverBackgroundColor: primary,
             pointHoverBorderColor: dark ? '#1e1d1d' : '#ffffff',
             pointHoverBorderWidth: 2,
           },
