@@ -13,7 +13,7 @@ import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { PickPlatforms } from '@gitroom/frontend/components/launches/helpers/pick.platform.component';
-import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import { getTimezone } from '@gitroom/frontend/components/layout/set.timezone';
 import SafeImage from '@gitroom/react/helpers/safe.image';
 import {
   PickedPost,
@@ -267,7 +267,6 @@ const RotationEditor: FC<{ data?: any; reload: () => void }> = ({
   const t = useT();
   const modal = useModals();
   const toaster = useToaster();
-  const user = useUser();
   const form = useForm();
   const [name, setName] = useState(data?.name || '');
   const [times, setTimes] = useState<string[]>(
@@ -383,7 +382,7 @@ const RotationEditor: FC<{ data?: any; reload: () => void }> = ({
         times: clocks,
         days,
         active,
-        timezoneName: user?.timezoneName || 'UTC',
+        timezoneName: getTimezone(),
         integrations: integrations.map((integration) => ({ id: integration.id })),
         items: items.map((item) => ({
           ...(item.id ? { id: item.id } : {}),
