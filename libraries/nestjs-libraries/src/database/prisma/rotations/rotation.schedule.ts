@@ -90,3 +90,31 @@ export function nextSlot(
   }
   return null;
 }
+
+const maxListedSlots = 2000;
+
+// Every slot strictly after `after` and at or before `until`.
+// The cap keeps a far calendar range from walking an unbounded schedule.
+export function slotsBetween(
+  days: number[],
+  times: string[],
+  timezoneName: string,
+  after: Date,
+  until: Date,
+  limit = maxListedSlots
+): Date[] {
+  if (until.getTime() <= after.getTime() || limit < 1) {
+    return [];
+  }
+  const slots: Date[] = [];
+  let cursor = after;
+  while (slots.length < limit) {
+    const slot = nextSlot(days, times, timezoneName, cursor);
+    if (!slot || slot.getTime() > until.getTime()) {
+      break;
+    }
+    slots.push(slot);
+    cursor = slot;
+  }
+  return slots;
+}

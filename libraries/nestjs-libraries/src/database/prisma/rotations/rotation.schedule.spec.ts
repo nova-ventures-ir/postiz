@@ -1,4 +1,4 @@
-import { nextItem, nextSlot } from './rotation.schedule';
+import { nextItem, nextSlot, slotsBetween } from './rotation.schedule';
 
 const pool = [
   { id: 'a', position: 0 },
@@ -79,5 +79,34 @@ describe('nextSlot', () => {
       new Date('2026-03-16T18:00:00.000Z')
     );
     expect(nextDay?.toISOString()).toBe('2026-03-18T10:00:00.000Z');
+  });
+});
+
+describe('slotsBetween', () => {
+  it('lists every slot after the start and through the end', () => {
+    const slots = slotsBetween(
+      [1, 3],
+      ['18:00', '10:00'],
+      'UTC',
+      new Date('2026-03-16T09:00:00.000Z'),
+      new Date('2026-03-18T10:00:00.000Z')
+    );
+    expect(slots.map((slot) => slot.toISOString())).toEqual([
+      '2026-03-16T10:00:00.000Z',
+      '2026-03-16T18:00:00.000Z',
+      '2026-03-18T10:00:00.000Z',
+    ]);
+  });
+
+  it('returns nothing when the range has already ended', () => {
+    expect(
+      slotsBetween(
+        [1],
+        ['10:00'],
+        'UTC',
+        new Date('2026-03-16T11:00:00.000Z'),
+        new Date('2026-03-16T10:00:00.000Z')
+      )
+    ).toEqual([]);
   });
 });

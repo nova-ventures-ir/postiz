@@ -18,6 +18,7 @@ import {
   RotationItemDto,
   RotationOrderDto,
   RotationPostsQueryDto,
+  RotationUpcomingQueryDto,
 } from '@gitroom/nestjs-libraries/dtos/rotations/rotation.dto';
 
 @ApiTags('Rotations')
@@ -28,6 +29,19 @@ export class RotationsController {
   @Get('/')
   getRotations(@GetOrgFromRequest() org: Organization) {
     return this._rotations.list(org.id);
+  }
+
+  @Get('/upcoming')
+  upcoming(
+    @GetOrgFromRequest() org: Organization,
+    @Query() query: RotationUpcomingQueryDto
+  ) {
+    return this._rotations.upcoming(
+      org.id,
+      query.startDate,
+      query.endDate,
+      query.customer
+    );
   }
 
   @Get('/posts')

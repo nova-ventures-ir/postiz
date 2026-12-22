@@ -3,6 +3,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsDefined,
   IsInt,
   IsOptional,
@@ -75,6 +76,18 @@ export class RotationOrderDto {
   @ArrayMinSize(1)
   @IsString({ each: true })
   ids: string[];
+}
+
+export class RotationUpcomingQueryDto {
+  @IsDateString()
+  startDate: string;
+
+  @IsDateString()
+  endDate: string;
+
+  @IsOptional()
+  @IsString()
+  customer?: string;
 }
 
 export class RotationPostsQueryDto {

@@ -26,7 +26,9 @@ import {
   isIanaTimezone,
   nextItem,
   nextSlot,
+  slotsBetween,
 } from '@gitroom/nestjs-libraries/database/prisma/rotations/rotation.schedule';
+import { assignRotationSlots } from '@gitroom/nestjs-libraries/database/prisma/rotations/rotation.preview';
 
 type StoredItem = {
   id: string;
@@ -50,6 +52,107 @@ export class RotationService {
   async list(orgId: string) {
     const rows = await this._rotations.list(orgId);
     return Promise.all(rows.map((row) => this.present(orgId, row)));
+  }
+
+  async upcoming(
+    orgId: string,
+    startDate: string,
+    endDate: string,
+    customer?: string
+  ) {
+    const rangeStart = new Date(startDate);
+    const rangeEnd = new Date(endDate);
+    if (
+      Number.isNaN(rangeStart.getTime()) ||
+      Number.isNaN(rangeEnd.getTime()) ||
+      rangeEnd.getTime() < rangeStart.getTime()
+    ) {
+      throw new BadRequestException('Invalid date range');
+    }
+    const now = new Date();
+    if (rangeEnd.getTime() <= now.getTime()) {
+      return { posts: [] };
+    }
+
+    const rotations = (await this._rotations.list(orgId)).filter(
+      (rotation) => rotation.active && rotation.items.length
+    );
+    if (!rotations.length) {
+      return { posts: [] };
+    }
+
+    const integrations = await this._integrationService.getIntegrationsList(orgId);
+    const posts = [];
+    for (const rotation of rotations) {
+      const wanted = new Set(this.integrationIds(rotation.integrations));
+      const channels = integrations.filter(
+        (integration) =>
+          wanted.has(integration.id) &&
+          !integration.disabled &&
+          !integration.refreshNeeded &&
+          !!settingsForProvider(integration.providerIdentifier) &&
+          (!customer || integration.customerId === customer)
+      );
+      if (!channels.length) {
+        continue;
+      }
+
+      const items = [];
+      for (const item of rotation.items) {
+        const live = item.sourcePostId
+          ? await this.snapshotFromPost(orgId, item.sourcePostId)
+          : null;
+        items.push({
+          id: item.id,
+          position: item.position,
+          content: live?.content ?? item.content,
+        });
+      }
+
+      const slots = slotsBetween(
+        rotation.days,
+        rotation.times,
+        rotation.timezoneName,
+        now,
+        rangeEnd
+      );
+      const assigned = assignRotationSlots(
+        items,
+        rotation.lastItemId,
+        slots,
+        rangeStart,
+        rangeEnd
+      );
+      for (const row of assigned) {
+        for (const channel of channels) {
+          posts.push({
+            id: `rotation:${rotation.id}:${row.slot.toISOString()}:${channel.id}`,
+            content: row.item.content,
+            publishDate: row.slot.toISOString(),
+            releaseURL: null,
+            releaseId: null,
+            state: 'QUEUE',
+            group: `rotation:${rotation.id}:${row.slot.toISOString()}`,
+            tags: [],
+            intervalInDays: null,
+            creationMethod: 'ROTATION',
+            rotationPreview: true,
+            rotationName: rotation.name,
+            integration: {
+              id: channel.id,
+              providerIdentifier: channel.providerIdentifier,
+              name: channel.name,
+              picture: channel.picture,
+            },
+          });
+        }
+      }
+    }
+    posts.sort(
+      (left, right) =>
+        new Date(left.publishDate).getTime() - new Date(right.publishDate).getTime()
+    );
+    return { posts };
   }
 
   listPosts(orgId: string, cursor = 0, query = '', exclude = '') {
