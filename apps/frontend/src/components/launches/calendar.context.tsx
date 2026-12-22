@@ -226,7 +226,7 @@ export const CalendarWeekProvider: FC<{
       (left: { publishDate: string }, right: { publishDate: string }) =>
         new Date(left.publishDate).getTime() - new Date(right.publishDate).getTime()
     );
-    return { ...expanded, posts };
+    return { ...expanded, posts, comments: expanded.comments || [] };
   }, [filters, params]);
 
   // List view data fetcher
