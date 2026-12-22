@@ -11,6 +11,7 @@ const rotationProviderSettings: Record<string, Record<string, unknown>> = {
   mastodon: {},
   bluesky: {},
   telegram: {},
+  bale: {},
   nostr: {},
   vk: {},
   mewe: { postType: 'timeline' },
